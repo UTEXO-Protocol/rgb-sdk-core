@@ -112,6 +112,12 @@ describe('deriveKeysFromMnemonic', () => {
     expect(utexo.xpub).toBe(signet.xpub);
     expect(utexo.masterFingerprint).toBe(signet.masterFingerprint);
   });
+
+  it('signet_custom derives the same keys as signet', async () => {
+    expect(await deriveKeysFromMnemonic('signet_custom', testMnemonic)).toEqual(
+      await deriveKeysFromMnemonic('signet', testMnemonic)
+    );
+  });
 });
 
 describe('deriveKeysFromSeed', () => {

@@ -8,6 +8,7 @@ const VALID_NETWORKS: Network[] = [
   'testnet',
   'testnet4',
   'signet',
+  'signet_custom',
   'utexo',
   'regtest',
 ];

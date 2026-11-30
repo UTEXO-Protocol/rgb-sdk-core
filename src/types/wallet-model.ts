@@ -6,6 +6,8 @@ export type BitcoinNetwork =
   | 'testnet4'
   | 'regtest'
   | 'signet'
+  /** A signet with its own challenge; rgb-lib's `SignetCustom`. */
+  | 'signet_custom'
   | 'utexo';
 
 // ─── Wallet backup ────────────────────────────────────────────────────────────

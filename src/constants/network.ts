@@ -13,6 +13,7 @@ export const NETWORK_MAP = {
   '2': 'testnet' as const,
   '3': 'regtest' as const,
   'signet': 'signet' as const,
+  'signet_custom': 'signet_custom' as const,
   'utexo': 'utexo' as const,
   'mainnet': 'mainnet' as const,
   'testnet': 'testnet' as const,
@@ -38,6 +39,10 @@ export const BIP32_VERSIONS = {
     private: 0x04358394,
   },
   signet: {
+    public: 0x043587cf,
+    private: 0x04358394,
+  },
+  signet_custom: {
     public: 0x043587cf,
     private: 0x04358394,
   },

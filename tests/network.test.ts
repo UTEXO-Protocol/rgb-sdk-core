@@ -3,6 +3,9 @@ import {
   BIP32_VERSIONS,
   DEFAULT_TRANSPORT_ENDPOINTS,
   DEFAULT_INDEXER_URLS,
+  resolveIndexerUrl,
+  resolveTransportEndpoint,
+  ConfigurationError,
   isNetwork,
   normalizeNetwork,
 } from '../dist/index.mjs';
@@ -107,5 +110,48 @@ describe('DEFAULT_INDEXER_URLS', () => {
 
   it('utexo and signet indexer URLs are different', () => {
     expect(DEFAULT_INDEXER_URLS.utexo).not.toBe(DEFAULT_INDEXER_URLS.signet);
+  });
+});
+
+describe('signet_custom', () => {
+  it('is a network of its own', () => {
+    expect(isNetwork('signet_custom')).toBe(true);
+    expect(normalizeNetwork('signet_custom')).toBe('signet_custom');
+    expect(BIP32_VERSIONS.signet_custom).toEqual(BIP32_VERSIONS.signet);
+  });
+
+  it('accepts that spelling only', () => {
+    for (const name of ['signetcustom', 'SignetCustom', 'signet-custom']) {
+      expect(isNetwork(name)).toBe(false);
+      expect(() => normalizeNetwork(name)).toThrow();
+    }
+  });
+
+  it('has no default endpoints and needs explicit ones', () => {
+    expect(DEFAULT_INDEXER_URLS).not.toHaveProperty('signet_custom');
+    expect(DEFAULT_TRANSPORT_ENDPOINTS).not.toHaveProperty('signet_custom');
+    expect(() => resolveIndexerUrl('signet_custom')).toThrow(
+      ConfigurationError
+    );
+    expect(() => resolveTransportEndpoint('signet_custom', null)).toThrow(
+      ConfigurationError
+    );
+    expect(resolveIndexerUrl('signet_custom', 'http://host')).toBe(
+      'http://host'
+    );
+    expect(resolveTransportEndpoint('signet_custom', 'rpc://host')).toBe(
+      'rpc://host'
+    );
+  });
+
+  it('leaves the defaults of the other networks as they were', () => {
+    for (const network of Object.keys(DEFAULT_INDEXER_URLS) as Array<
+      keyof typeof DEFAULT_INDEXER_URLS
+    >) {
+      expect(resolveIndexerUrl(network)).toBe(DEFAULT_INDEXER_URLS[network]);
+      expect(resolveTransportEndpoint(network)).toBe(
+        DEFAULT_TRANSPORT_ENDPOINTS[network]
+      );
+    }
   });
 });
