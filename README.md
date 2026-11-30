@@ -27,9 +27,9 @@ npm install @utexo/rgb-sdk-core
 
 | Area            | Exports                                                                                                                                   |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Engine contract | `SharedWalletApi`, extension interfaces (`RestartableWalletApi`, `FileBackupApi`, `BackupExportApi`, `BackupRestoreApi`, `VssBackupApi`, `VssRestoreApi`, `VssBackupInfoApi`, `VssFenceApi`, `BurnApi`, `ConsignmentApi`, `ReceivedMintApi`, …), `assertEngineContract` |
+| Engine contract | `SharedWalletApi`, extension interfaces (`RestartableWalletApi`, `FileBackupApi`, `BackupExportApi`, `BackupRestoreApi`, `VssBackupApi`, `VssRestoreApi`, `VssBackupInfoApi`, `VssFenceApi`, `BurnApi`, `ConsignmentApi`, `ReceivedMintApi`, …), `IPendingVanillaTxs`, `assertEngineContract` |
 | Errors          | `isEngineError`, `EngineContractError`, `SDKError` and subclasses (`ValidationError`, `CryptoError`, `NetworkError`, …)                   |
-| Keys            | `generateKeys`, `deriveKeysFromMnemonic`, `signMessage`, `verifyMessage`, PSBT and VSS helpers                                            |
+| Keys            | `generateKeys`, `deriveKeysFromMnemonic`, `signMessage`, `verifyMessage`, PSBT helpers (`getPsbtTxid`, …) and VSS helpers                                            |
 | Types           | wallet, asset, transfer and invoice models; network constants and default endpoints                                                       |
 | Conformance     | `@utexo/rgb-sdk-core/conformance`: test suite for engine implementations                                                                  |
 
@@ -41,6 +41,8 @@ import { generateKeys, deriveKeysFromMnemonic } from '@utexo/rgb-sdk-core';
 const keys = await generateKeys('utexo'); // { mnemonic, xpub, accountXpubVanilla, … }
 const same = await deriveKeysFromMnemonic('utexo', keys.mnemonic);
 ```
+
+Networks: `mainnet`, `testnet`, `testnet4`, `signet`, `signet_custom`, `regtest` and `utexo`. `signet_custom` (a signet with its own challenge) uses the keys of `signet` and has no default endpoints: `resolveIndexerUrl()` and `resolveTransportEndpoint()` throw `ConfigurationError` without an explicit one.
 
 `generateKeys()` needs a secure `crypto.getRandomValues`. `signMessage()`, `verifyMessage()`, `detectPsbtType()` and `validateBase64()` also need a global `Buffer`. React Native apps install them with `react-native-get-random-values` and `buffer` (see the `@utexo/rgb-sdk-rn` README).
 
@@ -82,6 +84,8 @@ runEngineConformanceChecks({
 ```
 
 `ReceivedMintApi` (`receivedMint`) is for a wallet that receives BFA mints: `getReceivedMint(recipientId, { refreshIncoming })` returns the checked mint terms the EVM lock has to match (`opid`, `lockId`, `amount`, `beforeBlock`, `evmChainId`, `bridgeContract`; integers as decimal strings), plus `assetId` when the engine can read it from the checked consignment, or `undefined` while no checked mint is ready. `refreshIncoming: true` first refreshes the wallet's pending incoming transfers only.
+
+`IPendingVanillaTxs` is for an engine whose `beginEnd` can cancel a prepared BTC transaction: `listPendingVanillaTxs()` and `abortPendingVanillaTx(txid)`, with the `txid` from `getPsbtTxid(psbt)`. It is optional and not an `extensions` entry.
 
 It uses the Jest or Vitest globals; with another runner, pass `describe`, `it` and `expect`.
 
