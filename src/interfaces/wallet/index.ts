@@ -19,6 +19,7 @@ export type { IWalletLifecycle } from './IWalletLifecycle';
 export type {
   IPsbtSigning,
   IBeginEndFlows,
+  IPendingVanillaTxs,
   WalletCapabilities,
 } from './optional-groups';
 

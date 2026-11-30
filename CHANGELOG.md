@@ -1,6 +1,18 @@
 # Changelog
 
-## 1.0.0-beta.11 (unreleased)
+## 1.0.0-beta.12 (unreleased)
+
+### Added
+
+- `IPendingVanillaTxs`, for an engine's `beginEnd`: `listPendingVanillaTxs()`
+  and `abortPendingVanillaTx(txid)` cancel what `sendBtcBegin` or
+  `createUtxosBegin` prepared and release its BTC inputs, which
+  `failTransfers` does not do. Aborting does not invalidate a signed PSBT. It
+  is separate from `IBeginEndFlows`, so other engines still conform. New type
+  `PendingVanillaTx`.
+- `getPsbtTxid(psbt)`: the txid of a PSBT, for `abortPendingVanillaTx`.
+
+## 1.0.0-beta.11
 
 ### Added
 

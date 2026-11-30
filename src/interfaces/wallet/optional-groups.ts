@@ -26,6 +26,7 @@ import type {
   OperationResult,
   OnchainSendRequestModel,
   OnchainSendResponse,
+  PendingVanillaTx,
   SendAssetEndRequestModel,
   SendBtcBeginRequestModel,
   SendBtcEndRequestModel,
@@ -63,6 +64,32 @@ export interface IBeginEndFlows {
 
   inflateBegin(params: InflateAssetIfaRequestModel): Promise<string>;
   inflateEnd(params: InflateEndRequestModel): Promise<OperationResult>;
+}
+
+/**
+ * Cancels what `sendBtcBegin` and `createUtxosBegin` prepared: each reserves
+ * its BTC inputs until its end or `abortPendingVanillaTx`. `failTransfers`
+ * does not release them. For RGB operations use `failTransfers`.
+ *
+ * Separate from {@link IBeginEndFlows}, so an engine that cannot do this still
+ * conforms. An engine that can adds these methods to its `beginEnd`. Neither
+ * needs a connection or a signer.
+ */
+export interface IPendingVanillaTxs {
+  /** The begun BTC operations that have not ended and were not aborted. */
+  listPendingVanillaTxs(): Promise<PendingVanillaTx[]>;
+  /**
+   * Forgets a begun BTC operation and releases its inputs. Take `txid` from
+   * the PSBT the begin returned, with `getPsbtTxid`. Rejects when no such
+   * operation is pending: unknown, ended or already aborted.
+   *
+   * It does not invalidate a signed PSBT, which anyone who has it can still
+   * broadcast. Abort only when the PSBT was never signed, or every signed copy
+   * is gone. Do not abort after an end with an unclear result: the transaction
+   * may be on the network. Call the end again with the same signed PSBT, or
+   * check the transaction's status.
+   */
+  abortPendingVanillaTx(txid: string): Promise<void>;
 }
 
 /**

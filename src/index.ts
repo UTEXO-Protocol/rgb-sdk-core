@@ -93,6 +93,7 @@ export type {
   IWalletLifecycle,
   IPsbtSigning,
   IBeginEndFlows,
+  IPendingVanillaTxs,
   WalletCapabilities,
   IUTEXOProtocolCore,
   IUTEXOProtocol,
@@ -130,6 +131,7 @@ export type { SignMessageParams, VerifyMessageParams } from './crypto/message';
 
 // Crypto — PSBT utilities (pure, no platform deps)
 export { detectPsbtType, deriveDescriptors } from './crypto/psbt';
+export { getPsbtTxid } from './crypto/psbt-txid';
 
 // UTEXO restore helpers (pure, no fs)
 export { buildVssConfigFromMnemonic, getBackupStoreId } from './utexo/restore';

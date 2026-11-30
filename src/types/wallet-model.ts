@@ -152,6 +152,12 @@ export interface SendBtcBeginRequestModel {
   skipSync?: boolean;
 }
 
+/** A begun BTC operation that still reserves its inputs. */
+export interface PendingVanillaTx {
+  txid: string;
+  type: 'CreateUtxos' | 'Drain' | 'SendBtc';
+}
+
 export interface SendBtcEndRequestModel {
   signedPsbt: string;
   skipSync?: boolean;
