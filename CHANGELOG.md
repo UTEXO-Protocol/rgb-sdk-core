@@ -1,6 +1,31 @@
 # Changelog
 
-## 1.0.0-beta.11 (unreleased)
+## 1.0.0-beta.12 (unreleased)
+
+### Added
+
+- `IPendingVanillaTxs`, for an engine's `beginEnd`: `listPendingVanillaTxs()`
+  and `abortPendingVanillaTx(txid)` cancel what `sendBtcBegin` or
+  `createUtxosBegin` prepared and release its BTC inputs, which
+  `failTransfers` does not do. Aborting does not invalidate a signed PSBT. It
+  is separate from `IBeginEndFlows`, so other engines still conform. New type
+  `PendingVanillaTx`.
+- `getPsbtTxid(psbt)`: the txid of a PSBT, for `abortPendingVanillaTx`.
+- **Network `signet_custom`**: a signet with its own challenge (rgb-lib's
+  `SignetCustom`). Keys and derivation are the same as on `signet`. The other
+  networks, `utexo` included, do not change.
+- Type `DefaultEndpointNetwork`: the networks that have default endpoints.
+
+### Changed (breaking, types)
+
+- `Network` and `BitcoinNetwork` include `signet_custom`: an exhaustive
+  `switch` or `Record<Network, …>` needs an entry for it.
+- `DEFAULT_INDEXER_URLS` and `DEFAULT_TRANSPORT_ENDPOINTS` are keyed by
+  `DefaultEndpointNetwork`. `signet_custom` has no default endpoints:
+  `resolveIndexerUrl` and `resolveTransportEndpoint` throw
+  `ConfigurationError` for it when no endpoint is given.
+
+## 1.0.0-beta.11
 
 ### Added
 

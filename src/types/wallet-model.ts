@@ -6,6 +6,8 @@ export type BitcoinNetwork =
   | 'testnet4'
   | 'regtest'
   | 'signet'
+  /** A signet with its own challenge; rgb-lib's `SignetCustom`. */
+  | 'signet_custom'
   | 'utexo';
 
 // ─── Wallet backup ────────────────────────────────────────────────────────────
@@ -150,6 +152,12 @@ export interface SendBtcBeginRequestModel {
   amount: number;
   feeRate: number;
   skipSync?: boolean;
+}
+
+/** A begun BTC operation that still reserves its inputs. */
+export interface PendingVanillaTx {
+  txid: string;
+  type: 'CreateUtxos' | 'Drain' | 'SendBtc';
 }
 
 export interface SendBtcEndRequestModel {
