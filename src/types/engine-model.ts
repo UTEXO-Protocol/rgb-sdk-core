@@ -221,6 +221,30 @@ export interface BurnResult {
 
 // ── Transfer refresh ─────────────────────────────────────────────────────────
 
+/** Transfer statuses a refresh can be limited to (rgb-lib `RefreshTransferStatus`). */
+export type RefreshFilterStatus = Extract<
+  TransferStatus,
+  'WaitingCounterparty' | 'WaitingConfirmations'
+>;
+
+/** One refresh filter (rgb-lib `RefreshFilter`). */
+export interface RefreshFilter {
+  status: RefreshFilterStatus;
+  /** `true` for incoming transfers, `false` for outgoing ones. */
+  incoming: boolean;
+}
+
+/** Options of `refresh()`. */
+export interface RefreshOptions extends ReadOptions {
+  /** Refresh only the transfers of this asset. Omit for all assets. */
+  assetId?: string;
+  /**
+   * Refresh only the transfers that match at least one filter. Omit, or pass
+   * an empty array, for all pending transfers.
+   */
+  filter?: RefreshFilter[];
+}
+
 export interface RefreshFailure {
   name: string;
   message: string;

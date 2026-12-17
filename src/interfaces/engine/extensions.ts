@@ -203,5 +203,11 @@ export interface TxidLookupApi {
 
 /** A fresh vanilla (BTC) receive address. */
 export interface AddressRotationApi {
+  /**
+   * Returns a new vanilla receive address. A wallet opened with vanilla
+   * address reuse on (rgb-lib `addressReuseVanilla`, the engines'
+   * `reuseAddresses: true`) has no new address to give: the method rejects
+   * with `UNSUPPORTED_CAPABILITY`, it never returns the reused address.
+   */
   rotateVanillaAddress(): Promise<string>;
 }

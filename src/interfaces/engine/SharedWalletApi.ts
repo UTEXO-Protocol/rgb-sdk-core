@@ -22,6 +22,7 @@ import type {
   OnchainReceiveParams,
   ReadOptions,
   ReceiveParams,
+  RefreshOptions,
   RefreshTransfersResult,
   WalletIdentity,
   WalletInvoiceData,
@@ -136,9 +137,12 @@ export interface EngineHistoryApi {
   /**
    * Refreshes pending transfers and reports what changed, keyed by batch
    * transfer ID. Kept distinct from `syncWallet()`. `skipSync: true` skips the
-   * sync before the refresh.
+   * sync before the refresh; `assetId` and `filter` limit which transfers are
+   * refreshed (rgb-lib `refresh(assetId, filter, skipSync)`). A filter status
+   * other than `WaitingCounterparty` or `WaitingConfirmations` rejects with
+   * `INVALID_PARAMS`.
    */
-  refresh(options?: ReadOptions): Promise<RefreshTransfersResult>;
+  refresh(options?: RefreshOptions): Promise<RefreshTransfersResult>;
   /** `refresh()` without the result. */
   refreshWallet(): Promise<void>;
   /** Syncs chain/wallet state. */

@@ -80,7 +80,18 @@ export interface InvoiceRequest {
   amount?: AmountInput;
   assetId?: string;
   minConfirmations?: number;
+  /** Invoice lifetime in seconds from now. Ignored when `expirationTimestamp` is set. */
   durationSeconds?: number;
+  /**
+   * Absolute expiry as a Unix timestamp in **seconds** (UTC). Wins over
+   * `durationSeconds` when both are set.
+   */
+  expirationTimestamp?: number;
+  /**
+   * Transport endpoints the invoice names (for example
+   * `rpcs://proxy.example.com/json-rpc`). Omit for the engine's default.
+   */
+  transportEndpoints?: string[];
 }
 
 export interface Recipient {
@@ -116,6 +127,15 @@ export interface IssueAssetIfaRequestModel {
   /** Base units per inflation right; the total must be at most u64::MAX. */
   inflationAmounts: AmountInput[];
   rejectListUrl: string | null;
+  /** Issue a link right with the asset. Default `false`. */
+  linkRight?: boolean;
+  /** The contract this asset is linked from (its contract ID). Default none. */
+  linkedFromContract?: string | null;
+  /**
+   * Skip rgb-lib's checks of the linked contract. Default `false`. Only for
+   * a linked contract the wallet cannot check (not yet known to it).
+   */
+  skipContractChecks?: boolean;
 }
 
 export interface SendAssetBeginRequestModel {
