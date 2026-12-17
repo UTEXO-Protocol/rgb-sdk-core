@@ -50,6 +50,12 @@ export {
 } from './utils/validation';
 export { isNetwork } from './utils/network';
 export {
+  normalizeAmount,
+  normalizeIssuanceAmounts,
+  InvalidAmountError,
+  U64_MAX,
+} from './utils/amount';
+export {
   isUmaAddress,
   normalizeLightningAddress,
   parseLightningAddress,

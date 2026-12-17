@@ -50,6 +50,23 @@ export interface VssBackupInfo {
   lastBackupError?: string | null;
 }
 
+// ─── RGB amounts ──────────────────────────────────────────────────────────────
+
+/**
+ * An RGB amount the caller passes in, in base units (u64): a safe-integer
+ * `number`, a `bigint`, or a decimal string such as `"18446744073709551615"`.
+ * Engines convert it with `normalizeAmount()` and reject anything that is
+ * not an integer in 0..u64::MAX with `INVALID_AMOUNT`, before any engine
+ * call.
+ *
+ * RGB amounts the core types return are always `bigint`. BTC amounts in sats
+ * stay `number` (21 × 10^14 sats fit `Number.MAX_SAFE_INTEGER`).
+ *
+ * `JSON.stringify` throws on `bigint`: convert with `String()` (or a
+ * replacer) before serializing.
+ */
+export type AmountInput = number | bigint | string;
+
 // ─── Core request / response models ──────────────────────────────────────────
 
 export interface WitnessData {
@@ -59,7 +76,8 @@ export interface WitnessData {
 
 /** amount is optional — omit to receive any amount */
 export interface InvoiceRequest {
-  amount?: number;
+  /** RGB base units; omit to receive any amount. */
+  amount?: AmountInput;
   assetId?: string;
   minConfirmations?: number;
   durationSeconds?: number;
@@ -68,14 +86,14 @@ export interface InvoiceRequest {
 export interface Recipient {
   recipientId: string;
   witnessData?: WitnessData;
-  amount: number;
+  amount: AmountInput;
   transportEndpoints: string[];
 }
 
 export type BatchRecipient = {
   recipientId: string;
   witnessData?: { amountSat: string; blinding?: number | null } | null;
-  assignment: { Fungible: number };
+  assignment: { Fungible: AmountInput };
   transportEndpoints: string[];
 };
 
@@ -84,7 +102,8 @@ export type RecipientMap = Record<string, BatchRecipient[]>;
 export interface IssueAssetNiaRequestModel {
   ticker: string;
   name: string;
-  amounts: number[];
+  /** Base units per allocation; the total must be at most u64::MAX. */
+  amounts: AmountInput[];
   precision: number;
 }
 
@@ -92,8 +111,10 @@ export interface IssueAssetIfaRequestModel {
   ticker: string;
   name: string;
   precision: number;
-  amounts: number[];
-  inflationAmounts: number[];
+  /** Base units per allocation; the total must be at most u64::MAX. */
+  amounts: AmountInput[];
+  /** Base units per inflation right; the total must be at most u64::MAX. */
+  inflationAmounts: AmountInput[];
   rejectListUrl: string | null;
 }
 
@@ -101,7 +122,8 @@ export interface SendAssetBeginRequestModel {
   invoice: string;
   witnessData?: WitnessData;
   assetId?: string;
-  amount?: number;
+  /** RGB base units; required when the invoice names no amount. */
+  amount?: AmountInput;
   donation?: boolean;
   feeRate?: number;
   minConfirmations?: number;
@@ -138,7 +160,8 @@ export interface CreateUtxosEndRequestModel {
 
 export interface InflateAssetIfaRequestModel {
   assetId: string;
-  inflationAmounts: number[];
+  /** Base units per new allocation; the total must be at most u64::MAX. */
+  inflationAmounts: AmountInput[];
   feeRate?: number;
   minConfirmations?: number;
 }
@@ -222,7 +245,8 @@ export type AssignmentType =
 
 export type Assignment = {
   type: AssignmentType;
-  amount?: number;
+  /** RGB base units (u64). */
+  amount?: bigint;
 };
 
 export interface Transfer {
@@ -291,15 +315,23 @@ export interface RgbAllocation {
   settled: boolean;
 }
 
+/** RGB balance of an asset, in base units (u64). */
 export interface Balance {
+  settled: bigint;
+  future: bigint;
+  spendable: bigint;
+}
+
+/** BTC balance of one keychain, in sats. */
+export interface SatBalance {
   settled: number;
   future: number;
   spendable: number;
 }
 
 export interface BtcBalance {
-  vanilla: Balance;
-  colored: Balance;
+  vanilla: SatBalance;
+  colored: SatBalance;
 }
 
 // ─── Invoices ─────────────────────────────────────────────────────────────────
@@ -352,7 +384,8 @@ export interface AssetNIA {
   name: string;
   details?: string | null;
   precision: number;
-  issuedSupply: number;
+  /** Base units (u64). */
+  issuedSupply: bigint;
   timestamp: number;
   addedAt: number;
   balance: Balance;
@@ -365,9 +398,12 @@ export interface AssetIfa {
   name: string;
   details?: string;
   precision: number;
-  initialSupply: number;
-  maxSupply: number;
-  knownCirculatingSupply: number;
+  /** Base units (u64). */
+  initialSupply: bigint;
+  /** Base units (u64). */
+  maxSupply: bigint;
+  /** Base units (u64). */
+  knownCirculatingSupply: bigint;
   timestamp: number;
   addedAt: number;
   balance: Balance;
@@ -406,7 +442,8 @@ export type AssetCFA = {
   name: string;
   details?: string;
   precision: number;
-  issuedSupply: number;
+  /** Base units (u64). */
+  issuedSupply: bigint;
   timestamp: number;
   addedAt: number;
   balance: Balance;
@@ -420,12 +457,13 @@ export type ListAssets = {
   ifa: AssetIfa[];
 };
 
+/** RGB balance of an asset, in base units (u64). */
 export interface AssetBalance {
-  settled?: number;
-  future?: number;
-  spendable?: number;
-  offchainOutbound?: number;
-  offchainInbound?: number;
+  settled?: bigint;
+  future?: bigint;
+  spendable?: bigint;
+  offchainOutbound?: bigint;
+  offchainInbound?: bigint;
 }
 
 // ─── Public keys ──────────────────────────────────────────────────────────────
@@ -486,8 +524,8 @@ export interface ListLightningPaymentsResponse {
 // ─── UTEXO Protocol — Onchain ─────────────────────────────────────────────────
 
 export interface OnchainReceiveRequestModel extends InvoiceRequest {
-  /** Omit to receive any amount. */
-  amount?: number;
+  /** RGB base units; omit to receive any amount. */
+  amount?: AmountInput;
   assetId?: string;
   /** Witness (vs blinded) receive. Default `true`. */
   witness?: boolean;
@@ -505,7 +543,8 @@ export interface OnchainReceiveResponse {
 export interface OnchainSendRequestModel {
   invoice: string;
   assetId?: string;
-  amount?: number;
+  /** RGB base units; required when the invoice names no amount. */
+  amount?: AmountInput;
   witnessData?: WitnessData;
   donation?: boolean;
   feeRate?: number;

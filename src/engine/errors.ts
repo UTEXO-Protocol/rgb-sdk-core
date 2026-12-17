@@ -21,6 +21,11 @@ export type SharedEngineErrorCode =
   | 'UNSUPPORTED_CAPABILITY'
   /** An invalid input value or combination. */
   | 'INVALID_PARAMS'
+  /**
+   * An RGB amount that is not an integer in 0..u64::MAX, or an issuance whose
+   * total is above u64::MAX (`InvalidAmountError`).
+   */
+  | 'INVALID_AMOUNT'
   /** The call is not allowed in the current lifecycle state. */
   | 'WALLET_INVALID_STATE'
   | 'WALLET_NOT_INITIALIZED'

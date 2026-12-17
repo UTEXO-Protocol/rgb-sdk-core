@@ -2,6 +2,7 @@ import { ValidationError } from '../errors';
 import type { Network } from '../crypto/types';
 import { NETWORK_MAP } from '../constants';
 import type { BurnParams } from '../types/engine-model';
+import { InvalidAmountError, normalizeAmount } from './amount';
 
 const VALID_NETWORKS: Network[] = [
   'mainnet',
@@ -122,8 +123,6 @@ export function validateString(
   }
 }
 
-const MAX_U64 = 18446744073709551615n;
-
 function isAssetId(value: unknown): value is string {
   return (
     typeof value === 'string' && value.startsWith('rgb:') && value.length <= 256
@@ -132,20 +131,15 @@ function isAssetId(value: unknown): value is string {
 
 /**
  * Checks a burn request before an engine or WebRGB sees it. Throws
- * `ValidationError` with the field that is invalid.
+ * `ValidationError` with the field that is invalid (`InvalidAmountError`,
+ * code `INVALID_AMOUNT`, for `amount`). Convert `amount` with
+ * `normalizeAmount()` afterwards.
  */
 export function validateBurnParams(params: BurnParams): void {
   if (!params || !isAssetId(params.assetId))
     throw new ValidationError('Invalid assetId', 'assetId');
-  if (
-    typeof params.amount !== 'string' ||
-    !/^[1-9][0-9]{0,19}$/.test(params.amount) ||
-    BigInt(params.amount) > MAX_U64
-  )
-    throw new ValidationError(
-      'Burn amount must be a positive u64 decimal string',
-      'amount'
-    );
+  if (normalizeAmount(params.amount, 'amount') === 0n)
+    throw new InvalidAmountError('Burn amount must be at least 1', 'amount');
   if (
     params.burnRecipient !== undefined &&
     !/^[a-fA-F0-9]{64}$/.test(params.burnRecipient)
