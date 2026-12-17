@@ -97,8 +97,16 @@ export const refresh: RefreshOptions = {
   filter: [{ status: 'WaitingConfirmations', incoming: false }],
   skipSync: true,
 };
+export const allStatuses: RefreshOptions = {
+  filter: [
+    { status: 'WaitingCounterparty', incoming: true },
+    { status: 'WaitingSafeHeight', incoming: true },
+    { status: 'WaitingBroadcast', incoming: false },
+    { status: 'WaitingConfirmations', incoming: false },
+  ],
+};
 export const badRefresh: RefreshOptions = {
-  // @ts-expect-error only WaitingCounterparty and WaitingConfirmations
+  // @ts-expect-error only the four pending statuses rgb-lib refreshes
   filter: [{ status: 'Settled', incoming: true }],
 };
 

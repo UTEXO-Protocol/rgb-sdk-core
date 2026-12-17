@@ -138,9 +138,10 @@ export interface EngineHistoryApi {
    * Refreshes pending transfers and reports what changed, keyed by batch
    * transfer ID. Kept distinct from `syncWallet()`. `skipSync: true` skips the
    * sync before the refresh; `assetId` and `filter` limit which transfers are
-   * refreshed (rgb-lib `refresh(assetId, filter, skipSync)`). A filter status
-   * other than `WaitingCounterparty` or `WaitingConfirmations` rejects with
-   * `INVALID_PARAMS`.
+   * refreshed (rgb-lib `refresh(assetId, filter, skipSync)`). An engine
+   * accepts every {@link RefreshFilterStatus} (`WaitingCounterparty`,
+   * `WaitingSafeHeight`, `WaitingBroadcast`, `WaitingConfirmations`); any
+   * other status rejects with `INVALID_PARAMS`.
    */
   refresh(options?: RefreshOptions): Promise<RefreshTransfersResult>;
   /** `refresh()` without the result. */

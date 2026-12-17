@@ -224,7 +224,10 @@ export interface BurnResult {
 /** Transfer statuses a refresh can be limited to (rgb-lib `RefreshTransferStatus`). */
 export type RefreshFilterStatus = Extract<
   TransferStatus,
-  'WaitingCounterparty' | 'WaitingConfirmations'
+  | 'WaitingCounterparty'
+  | 'WaitingSafeHeight'
+  | 'WaitingBroadcast'
+  | 'WaitingConfirmations'
 >;
 
 /** One refresh filter (rgb-lib `RefreshFilter`). */

@@ -119,6 +119,14 @@ export interface EngineConformanceOptions extends RunnerBindings {
   createEngine?: () => Promise<Record<string, unknown>>;
 }
 
+/** rgb-lib `RefreshTransferStatus`, every one of which `refresh` must accept. */
+export const REFRESH_FILTER_STATUSES = [
+  'WaitingCounterparty',
+  'WaitingSafeHeight',
+  'WaitingBroadcast',
+  'WaitingConfirmations',
+] as const;
+
 /** Fields of a listed asset, or of its `balance`, that hold RGB amounts. */
 const RGB_SUPPLY_FIELDS = [
   'issuedSupply',
@@ -294,14 +302,14 @@ export function runEngineConformanceChecks(
         ).toBe('INVALID_PARAMS');
       });
 
-      it('refresh accepts assetId and filter', async () => {
+      it('refresh accepts every rgb-lib refresh status in filter', async () => {
         const engine = await ready();
         const result = (await (engine.refresh as AnyFn).call(engine, {
           skipSync: true,
-          filter: [
-            { status: 'WaitingCounterparty', incoming: true },
-            { status: 'WaitingConfirmations', incoming: false },
-          ],
+          filter: REFRESH_FILTER_STATUSES.flatMap((status) => [
+            { status, incoming: true },
+            { status, incoming: false },
+          ]),
         })) as Record<string, unknown>;
         expect(typeof result?.transfers).toBe('object');
       });

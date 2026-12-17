@@ -257,7 +257,14 @@ function readyEngine(): Record<string, unknown> {
     },
     refresh: async (p?: { filter?: { status: string }[] }) => {
       for (const f of p?.filter ?? []) {
-        if (!['WaitingCounterparty', 'WaitingConfirmations'].includes(f.status))
+        if (
+          ![
+            'WaitingCounterparty',
+            'WaitingSafeHeight',
+            'WaitingBroadcast',
+            'WaitingConfirmations',
+          ].includes(f.status)
+        )
           throw engineError('INVALID_PARAMS', 'refresh');
       }
       return { transfers: {} };
@@ -391,6 +398,26 @@ describe('runEngineConformanceChecks calls catch', () => {
   it('a refresh that ignores filter statuses', async () => {
     expect(await run({ refresh: async () => ({ transfers: {} }) })).toEqual([
       'bad — engine contract › calls › refresh rejects an unknown filter status with INVALID_PARAMS',
+    ]);
+  });
+
+  it('a refresh that accepts only two of the four statuses', async () => {
+    expect(
+      await run({
+        refresh: async (p?: { filter?: { status: string }[] }) => {
+          for (const f of p?.filter ?? []) {
+            if (
+              !['WaitingCounterparty', 'WaitingConfirmations'].includes(
+                f.status
+              )
+            )
+              throw engineError('INVALID_PARAMS', 'refresh');
+          }
+          return { transfers: {} };
+        },
+      })
+    ).toEqual([
+      'bad — engine contract › calls › refresh accepts every rgb-lib refresh status in filter',
     ]);
   });
 
