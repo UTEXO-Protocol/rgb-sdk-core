@@ -84,12 +84,16 @@ export interface InvoiceRequest {
   durationSeconds?: number;
   /**
    * Absolute expiry as a Unix timestamp in **seconds** (UTC). Wins over
-   * `durationSeconds` when both are set.
+   * `durationSeconds` when both are set. rgb-lib takes
+   * `now ≤ t ≤ now + 10 years` (`validateReceiveExpiration`); anything else
+   * rejects with `INVALID_PARAMS`.
    */
   expirationTimestamp?: number;
   /**
    * Transport endpoints the invoice names (for example
    * `rpcs://proxy.example.com/json-rpc`). Omit for the engine's default.
+   * rgb-lib takes **at most one** (`MAX_TRANSPORT_ENDPOINTS`,
+   * `validateTransportEndpoints`); more rejects with `INVALID_PARAMS`.
    */
   transportEndpoints?: string[];
 }
@@ -618,7 +622,10 @@ export interface OnchainSendBatchRequestModel {
   minConfirmations?: number;
   /**
    * Absolute expiry of the transfers as a Unix timestamp in **seconds**
-   * (UTC); omit for the engine's default.
+   * (UTC); omit for the engine's default. rgb-lib takes
+   * `now + 5 min ≤ t ≤ now + 10 years` and, unless `donation`,
+   * `t ≤ earliest invoice expiry − 10 min` (`validateSendExpiration`);
+   * anything else rejects with `INVALID_PARAMS`.
    */
   expirationTimestamp?: number;
   /** Skip the wallet sync before building the transfer. */

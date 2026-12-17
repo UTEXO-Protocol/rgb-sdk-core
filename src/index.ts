@@ -56,6 +56,15 @@ export {
   U64_MAX,
 } from './utils/amount';
 export {
+  InvalidParamsError,
+  MAX_EXPIRATION_SECONDS,
+  MAX_TRANSPORT_ENDPOINTS,
+  validateReceiveExpiration,
+  validateSendExpiration,
+  validateTransportEndpoints,
+} from './utils/limits';
+export type { SendExpirationContext } from './utils/limits';
+export {
   isUmaAddress,
   normalizeLightningAddress,
   parseLightningAddress,
