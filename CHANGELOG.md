@@ -2,7 +2,68 @@
 
 ## 1.0.0-beta.12 (unreleased)
 
+Engine contract **version 2** (`SharedWalletContractVersion = '2'`): aligned
+with rgb-lib 0.3.0-beta.8. A v1 engine is not a v2 engine; `UTEXOWallet`
+refuses one it does not support.
+
+### Changed (breaking)
+
+- **RGB amounts are `bigint` out, `AmountInput` in.** Every RGB amount the
+  core types return is a `bigint` in base units: `Balance`, `AssetBalance`,
+  `issuedSupply`, `initialSupply`, `maxSupply`, `knownCirculatingSupply`
+  (`AssetNIA`, `AssetIfa`, `AssetCFA`, `AssetBfa`, `AssetMetadata`),
+  `TransferAmount.amount`, `WalletAssignment.amount`, `Assignment.amount`,
+  `ReceivedMint.amount`. Every RGB amount they take is
+  `AmountInput = number | bigint | string`: `amounts`, `inflationAmounts`,
+  receive and send `amount`, `BurnParams.amount`, `Recipient.amount`,
+  `BatchRecipient.assignment.Fungible`. BTC amounts in sats stay `number`.
+  Migration: read amounts as `bigint` (`String(x)` before `JSON.stringify`);
+  inputs need no change.
+- `TransferAmount.amountBaseUnits` and `WalletAssignment.amountBaseUnits` are
+  removed: `amount` is now exact. `AssetMetadata` supplies and `BurnParams`
+  amounts are no longer decimal strings.
+- `BtcBalance.vanilla` and `colored` are the new `SatBalance` (sats as
+  `number`); `Balance` is the RGB balance (`bigint`).
+- **`WalletMaintenanceApi.drainTo` follows rgb-lib**: it spends every UTXO,
+  the colored ones included, and so **destroys every RGB asset** of the
+  wallet. It takes `DrainToParams` `{ address, feeRate?, destroyAssets: true }`
+  and rejects with `INVALID_PARAMS` without `destroyAssets: true`. It used to
+  send the vanilla balance only; use `sendBtc` for that.
+- `IBeginEndFlows` has `drainToBegin(DrainToParams)` → unsigned PSBT,
+  `drainToEnd({ signedPsbt })` → txid, and `onchainSendBatchBegin`. A
+  `beginEnd` carrier must implement them.
+- `SharedWalletApi` (base) has `onchainSendBatch`.
+- `validateBurnParams` accepts an `AmountInput` amount; a bad amount throws
+  `InvalidAmountError` (code `INVALID_AMOUNT`, still a `ValidationError`).
+- Conformance: `ENGINE_CONTRACT_VERSION_UNDER_TEST` is `'2'`;
+  `SHARED_WALLET_METHODS` and the `beginEnd` entry of `CARRIER_GROUPS` list
+  the new methods.
+
 ### Added
+
+- `AmountInput`, `normalizeAmount(value, field?)` → `bigint`,
+  `normalizeIssuanceAmounts(amounts, field?)` (also checks the total against
+  u64::MAX), `InvalidAmountError`, `U64_MAX`, shared error code
+  `INVALID_AMOUNT`. `ValidationError` takes an optional `code`.
+- **Batch send**: `onchainSendBatch(OnchainSendBatchRequestModel)` with
+  `recipients: OnchainSendBatchRecipient[]` (`invoice`, `assetId?`,
+  `amount?`, `witnessData?`), `donation?`, `feeRate?`, `minConfirmations?`,
+  `expirationTimestamp?`, `skipSync?`; returns `OnchainSendResponse`.
+  `beginEnd.onchainSendBatchBegin` + `onchainSendEnd` for external signing.
+- `refresh(options?: RefreshOptions)`: `assetId?` and
+  `filter?: RefreshFilter[]` (`{ status: 'WaitingCounterparty' |
+  'WaitingConfirmations'; incoming }`, rgb-lib `RefreshFilter`).
+- `InvoiceRequest.expirationTimestamp?` (absolute Unix seconds, wins over
+  `durationSeconds`) and `transportEndpoints?`.
+- `IssueAssetIfaRequestModel.linkRight?`, `linkedFromContract?`,
+  `skipContractChecks?`.
+- `AddressRotationApi.rotateVanillaAddress` documents that a wallet with
+  vanilla address reuse on rejects with `UNSUPPORTED_CAPABILITY`.
+- Conformance: `runEngineConformanceChecks({ createEngine })` calls a ready
+  engine: drain refusal without `destroyAssets`, empty batch send and unknown
+  refresh filter status rejected with `INVALID_PARAMS`, `refresh` options,
+  RGB amounts as `bigint` and sats as `number`.
+- `npm run test:types`: compile-time contract checks against `dist/`.
 
 - `IPendingVanillaTxs`, for an engine's `beginEnd`: `listPendingVanillaTxs()`
   and `abortPendingVanillaTx(txid)` cancel what `sendBtcBegin` or
