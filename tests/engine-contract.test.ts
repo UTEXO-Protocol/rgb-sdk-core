@@ -250,9 +250,22 @@ function readyEngine(): Record<string, unknown> {
       return 'txid';
     },
     deleteTransfers: async () => true,
-    onchainSendBatch: async (p: { recipients?: unknown[] }) => {
+    blindReceive: async (p: { amount?: number }) => ({
+      invoice: `rgb:fake?amount=${p.amount}`,
+      recipientId: 'r',
+      expirationTimestamp: null,
+      batchTransferIdx: 2,
+    }),
+    onchainSendBatch: async (p: {
+      recipients?: { invoice: string; amount?: unknown }[];
+    }) => {
       if (!p?.recipients?.length)
         throw engineError('INVALID_PARAMS', 'onchainSendBatch');
+      for (const r of p.recipients) {
+        const invoiced = /amount=(\d+)/.exec(r.invoice)?.[1];
+        if (invoiced && r.amount !== undefined && String(r.amount) !== invoiced)
+          throw engineError('INVALID_PARAMS', 'onchainSendBatch');
+      }
       return { txid: 'txid', batchTransferIdx: 1 };
     },
     refresh: async (p?: { filter?: { status: string }[] }) => {
@@ -391,7 +404,56 @@ describe('runEngineConformanceChecks calls catch', () => {
         onchainSendBatch: async () => ({ txid: 't', batchTransferIdx: 0 }),
       })
     ).toEqual([
+      'bad — engine contract › calls › onchainSendBatch rejects an amount that differs from the invoice with INVALID_PARAMS',
       'bad — engine contract › calls › onchainSendBatch with no recipients rejects with INVALID_PARAMS',
+    ]);
+  });
+
+  it('a batch send that overrides the invoice amount', async () => {
+    expect(
+      await run({
+        onchainSendBatch: async (p: { recipients: unknown[] }) => {
+          if (!p.recipients.length)
+            throw engineError('INVALID_PARAMS', 'onchainSendBatch');
+          return { txid: 't', batchTransferIdx: 0 };
+        },
+      })
+    ).toEqual([
+      'bad — engine contract › calls › onchainSendBatch rejects an amount that differs from the invoice with INVALID_PARAMS',
+    ]);
+  });
+
+  it('a refresh that refuses assetId', async () => {
+    expect(
+      await run({
+        refresh: async (p?: {
+          assetId?: string;
+          filter?: { status: string }[];
+        }) => {
+          if (p?.assetId) throw engineError('INVALID_PARAMS', 'refresh');
+          if (p?.filter?.some((f) => f.status === 'Settled'))
+            throw engineError('INVALID_PARAMS', 'refresh');
+          return { transfers: {} };
+        },
+      })
+    ).toEqual([
+      'bad — engine contract › calls › refresh accepts assetId with a filter',
+    ]);
+  });
+
+  it('a drainToBegin that accepts destroyAssets: false', async () => {
+    expect(
+      await run({
+        beginEnd: {
+          drainToBegin: async (p: { destroyAssets?: unknown }) => {
+            if (p.destroyAssets === undefined)
+              throw engineError('INVALID_PARAMS', 'drainToBegin');
+            return 'psbt';
+          },
+        },
+      })
+    ).toEqual([
+      'bad — engine contract › calls › beginEnd.drainToBegin, when present, rejects without destroyAssets',
     ]);
   });
 

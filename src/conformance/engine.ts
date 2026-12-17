@@ -113,8 +113,10 @@ export interface EngineConformanceOptions extends RunnerBindings {
   /**
    * Builds an engine that is initialized and unlocked, usually over a fake
    * runtime. It must be able to answer `listAssets()`, `getAssetBalance()`
-   * for each listed asset, `getBtcBalance({ skipSync: true })` and
-   * `refresh()`. Without it the call checks are skipped.
+   * for each listed asset, `getBtcBalance({ skipSync: true })`, `refresh()`
+   * (also with the first listed asset as `assetId`) and `blindReceive()` for
+   * the first listed NIA asset. Without it the call checks are skipped.
+   * Checks that need a listed asset are skipped when none is listed.
    */
   createEngine?: () => Promise<Record<string, unknown>>;
 }
@@ -154,6 +156,23 @@ async function rejectionOf(
     await (engine[method] as AnyFn).call(engine, ...args);
   } catch (e) {
     return e;
+  }
+  return undefined;
+}
+
+/** ID of the first asset `listAssets()` returns, in the given schema lists. */
+async function firstAssetId(
+  engine: Record<string, unknown>,
+  schemas?: readonly string[]
+): Promise<string | undefined> {
+  const listed = (await (engine.listAssets as AnyFn).call(engine)) as Record<
+    string,
+    { assetId?: unknown }[] | undefined
+  >;
+  for (const [schema, assets] of Object.entries(listed ?? {})) {
+    if (schemas && !schemas.includes(schema)) continue;
+    const id = assets?.[0]?.assetId;
+    if (typeof id === 'string') return id;
   }
   return undefined;
 }
@@ -291,6 +310,31 @@ export function runEngineConformanceChecks(
         expect(
           codeOf(await rejectionOf(carrier, 'drainToBegin', { address }))
         ).toBe('INVALID_PARAMS');
+        expect(
+          codeOf(
+            await rejectionOf(carrier, 'drainToBegin', {
+              address,
+              destroyAssets: false,
+            })
+          )
+        ).toBe('INVALID_PARAMS');
+      });
+
+      it('onchainSendBatch rejects an amount that differs from the invoice with INVALID_PARAMS', async () => {
+        const engine = await ready();
+        const assetId = await firstAssetId(engine, ['nia']);
+        if (assetId === undefined) return;
+        const { invoice } = (await (engine.blindReceive as AnyFn).call(engine, {
+          assetId,
+          amount: 5,
+        })) as { invoice: string };
+        expect(
+          codeOf(
+            await rejectionOf(engine, 'onchainSendBatch', {
+              recipients: [{ invoice, assetId, amount: 6 }],
+            })
+          )
+        ).toBe('INVALID_PARAMS');
       });
 
       it('onchainSendBatch with no recipients rejects with INVALID_PARAMS', async () => {
@@ -310,6 +354,18 @@ export function runEngineConformanceChecks(
             { status, incoming: true },
             { status, incoming: false },
           ]),
+        })) as Record<string, unknown>;
+        expect(typeof result?.transfers).toBe('object');
+      });
+
+      it('refresh accepts assetId with a filter', async () => {
+        const engine = await ready();
+        const assetId = await firstAssetId(engine);
+        if (assetId === undefined) return;
+        const result = (await (engine.refresh as AnyFn).call(engine, {
+          skipSync: true,
+          assetId,
+          filter: [{ status: 'WaitingCounterparty', incoming: true }],
         })) as Record<string, unknown>;
         expect(typeof result?.transfers).toBe('object');
       });
