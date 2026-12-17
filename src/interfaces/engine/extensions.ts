@@ -15,6 +15,7 @@ import type {
   BfaCapabilities,
   BurnParams,
   BurnResult,
+  DrainToParams,
   IndexerUrlInfo,
   IssueAssetCfaParams,
   IssueAssetUdaParams,
@@ -82,8 +83,18 @@ export interface BackupRestoreApi {
 }
 
 export interface WalletMaintenanceApi {
-  /** Sends the whole vanilla BTC balance to `address`; returns the txid. */
-  drainTo(params: { address: string; feeRate?: number }): Promise<string>;
+  /**
+   * Spends **every** UTXO of the wallet to `address`, as rgb-lib `drainTo`
+   * does, and returns the txid.
+   *
+   * **Destroys every RGB asset of the wallet**: the colored UTXOs are spent
+   * too, and the assets allocated to them cannot be recovered. It is meant for
+   * emptying a wallet for good. To move BTC only, use `sendBtc`.
+   *
+   * Rejects with `INVALID_PARAMS` unless `destroyAssets` is `true`, before any
+   * other check or network call.
+   */
+  drainTo(params: DrainToParams): Promise<string>;
   /** Removes failed transfers from the local database. */
   deleteTransfers(params?: {
     batchTransferIdx?: number;

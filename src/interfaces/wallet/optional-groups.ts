@@ -31,6 +31,7 @@ import type {
   SendBtcBeginRequestModel,
   SendBtcEndRequestModel,
 } from '../../types/wallet-model';
+import type { DrainToEndParams, DrainToParams } from '../../types/engine-model';
 
 /**
  * PSBT signing — **web only, permanent**. rn has no JS-side PSBT signer; its
@@ -64,6 +65,18 @@ export interface IBeginEndFlows {
 
   inflateBegin(params: InflateAssetIfaRequestModel): Promise<string>;
   inflateEnd(params: InflateEndRequestModel): Promise<OperationResult>;
+
+  /**
+   * Begins a drain (`drainTo`) and returns the unsigned PSBT that spends
+   * **every** UTXO of the wallet, the colored ones included.
+   *
+   * **Destroys every RGB asset of the wallet** once the signed PSBT is
+   * broadcast by `drainToEnd`. Rejects with `INVALID_PARAMS` unless
+   * `destroyAssets` is `true`, before any other check or network call.
+   */
+  drainToBegin(params: DrainToParams): Promise<string>;
+  /** Broadcasts the signed drain PSBT; returns the txid. */
+  drainToEnd(params: DrainToEndParams): Promise<string>;
 }
 
 /**

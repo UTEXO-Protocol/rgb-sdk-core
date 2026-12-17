@@ -284,3 +284,29 @@ export interface IssueAssetUdaParams {
   /** Local attachment files. */
   attachmentsFilePaths?: string[];
 }
+
+// ── Drain ────────────────────────────────────────────────────────────────────
+
+/**
+ * Parameters of `drainTo` / `drainToBegin`.
+ *
+ * **Destroys RGB assets.** A drain spends every UTXO of the wallet, the
+ * colored ones included, so every asset allocated to them is lost for good.
+ */
+export interface DrainToParams {
+  /** Bitcoin address that receives everything. */
+  address: string;
+  /** sat/vB; omit for the engine's default. */
+  feeRate?: number;
+  /**
+   * Consent to destroy every RGB asset of the wallet. Must be `true`: the
+   * engine rejects anything else with `INVALID_PARAMS` before any other step.
+   */
+  destroyAssets: true;
+}
+
+/** Parameters of `beginEnd.drainToEnd`. */
+export interface DrainToEndParams {
+  /** The PSBT `drainToBegin` returned, signed. */
+  signedPsbt: string;
+}
