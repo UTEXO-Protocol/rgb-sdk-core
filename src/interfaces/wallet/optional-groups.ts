@@ -23,6 +23,7 @@ import type {
   CreateUtxosEndRequestModel,
   InflateAssetIfaRequestModel,
   OnchainSendBatchRequestModel,
+  OnchainSendBeginResult,
   InflateEndRequestModel,
   OperationResult,
   OnchainSendRequestModel,
@@ -51,17 +52,32 @@ export interface IPsbtSigning {
  * PSBT. rn's node performs each of these atomically and signs internally; the
  * atomic forms (`createUtxos`, `sendBtc`, `onchainSend`, `inflate`) are in the
  * core contract and work everywhere.
+ *
+ * A begin that is never ended keeps what it reserved:
+ * - an RGB begin (`onchainSendBegin`, `onchainSendBatchBegin`) keeps its
+ *   inputs and transfers until `failTransfers({ batchTransferIdx })` with the
+ *   index the begin returned; `failTransfers` without an index fails only
+ *   expired transfers;
+ * - a BTC begin (`sendBtcBegin`, `createUtxosBegin`, `drainToBegin`) has no
+ *   batch transfer: release it with `abortPendingVanillaTx(getPsbtTxid(psbt))`
+ *   where the engine implements {@link IPendingVanillaTxs}.
  */
 export interface IBeginEndFlows {
   createUtxosBegin(params: CreateUtxosBeginRequestModel): Promise<string>;
   createUtxosEnd(params: CreateUtxosEndRequestModel): Promise<number>;
 
-  onchainSendBegin(params: OnchainSendRequestModel): Promise<string>;
+  /** Begins a send; returns the unsigned PSBT and its batch transfer index. */
+  onchainSendBegin(
+    params: OnchainSendRequestModel
+  ): Promise<OnchainSendBeginResult>;
   /**
-   * Begins a batch send (`onchainSendBatch`) and returns the unsigned PSBT.
-   * Finish it with `onchainSendEnd`: rgb-lib has one `sendEnd` for both.
+   * Begins a batch send (`onchainSendBatch`); returns the unsigned PSBT and
+   * its batch transfer index. Finish it with `onchainSendEnd`: rgb-lib has one
+   * `sendEnd` for both.
    */
-  onchainSendBatchBegin(params: OnchainSendBatchRequestModel): Promise<string>;
+  onchainSendBatchBegin(
+    params: OnchainSendBatchRequestModel
+  ): Promise<OnchainSendBeginResult>;
   /** Ends `onchainSendBegin` and `onchainSendBatchBegin`. */
   onchainSendEnd(
     params: SendAssetEndRequestModel
@@ -75,7 +91,10 @@ export interface IBeginEndFlows {
 
   /**
    * Begins a drain (`drainTo`) and returns the unsigned PSBT that spends
-   * **every** UTXO of the wallet, the colored ones included.
+   * **every** UTXO of the wallet, the colored ones included. It reserves them
+   * all. A drain has no batch transfer (rgb-lib `drainToBegin` returns only
+   * the PSBT), so it returns a string: an abandoned drain is released with
+   * `abortPendingVanillaTx`, not `failTransfers`.
    *
    * **Destroys every RGB asset of the wallet** once the signed PSBT is
    * broadcast by `drainToEnd`. Rejects with `INVALID_PARAMS` unless
@@ -87,8 +106,9 @@ export interface IBeginEndFlows {
 }
 
 /**
- * Cancels what `sendBtcBegin` and `createUtxosBegin` prepared: each reserves
- * its BTC inputs until its end or `abortPendingVanillaTx`. `failTransfers`
+ * Cancels what `sendBtcBegin`, `createUtxosBegin` and `drainToBegin`
+ * prepared: each reserves its BTC inputs until its end or
+ * `abortPendingVanillaTx`. `failTransfers`
  * does not release them. For RGB operations use `failTransfers`.
  *
  * Separate from {@link IBeginEndFlows}, so an engine that cannot do this still

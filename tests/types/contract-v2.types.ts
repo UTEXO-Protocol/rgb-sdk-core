@@ -15,6 +15,7 @@ import type {
   InvoiceRequest,
   IssueAssetIfaRequestModel,
   OnchainSendBatchRequestModel,
+  OnchainSendBeginResult,
   RefreshOptions,
   SatBalance,
   SharedWalletApi,
@@ -78,6 +79,18 @@ export const batch: OnchainSendBatchRequestModel = {
 };
 export type BatchSend = SharedWalletApi['onchainSendBatch'];
 export type BatchBegin = IBeginEndFlows['onchainSendBatchBegin'];
+export const begun: Awaited<ReturnType<BatchBegin>> = {
+  psbt: 'cHNidP8=',
+  batchTransferIdx: 3,
+};
+export const sendBegun: Awaited<
+  ReturnType<IBeginEndFlows['onchainSendBegin']>
+> = { psbt: 'cHNidP8=', batchTransferIdx: 4 } satisfies OnchainSendBeginResult;
+// @ts-expect-error the begin returns { psbt, batchTransferIdx }, not a string
+export const psbtOnly: Awaited<ReturnType<BatchBegin>> = 'cHNidP8=';
+// a drain has no batch transfer: its begin returns the PSBT only
+export const drainPsbt: Awaited<ReturnType<IBeginEndFlows['drainToBegin']>> =
+  'cHNidP8=';
 
 export const refresh: RefreshOptions = {
   assetId: 'rgb:x',

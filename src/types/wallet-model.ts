@@ -579,6 +579,19 @@ export interface OnchainSendEndRequestModel {
 
 export interface OnchainSendResponse extends SendResult {}
 
+/**
+ * What `beginEnd.onchainSendBegin` and `onchainSendBatchBegin` return
+ * (rgb-lib `SendBeginResult`). The begin reserves the inputs and records the
+ * transfers under `batchTransferIdx`: to abandon it without broadcasting,
+ * call `failTransfers({ batchTransferIdx })`.
+ */
+export interface OnchainSendBeginResult {
+  /** Unsigned PSBT (base64) to sign and pass to `onchainSendEnd`. */
+  psbt: string;
+  /** Batch transfer of the begun send. */
+  batchTransferIdx: number;
+}
+
 /** One recipient of {@link OnchainSendBatchRequestModel}. */
 export interface OnchainSendBatchRecipient {
   /** RGB invoice of the recipient. */
