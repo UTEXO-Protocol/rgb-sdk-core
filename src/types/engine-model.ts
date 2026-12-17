@@ -12,8 +12,8 @@
  * bigint | string`), normalised with `normalizeAmount()`. BTC amounts in sats
  * stay `number`.
  *
- * The older `Transfer` / `Unspent` / `InvoiceData` / `ListAssets` types stay
- * unchanged for `IUTEXOProtocol`.
+ * The older `Transfer` / `Unspent` / `InvoiceData` / `ListAssets` types are
+ * still those of `IUTEXOProtocol`; they follow the same amount rule.
  */
 
 import type { Network } from '../crypto/types';
