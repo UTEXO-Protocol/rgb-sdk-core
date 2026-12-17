@@ -81,6 +81,11 @@ export const batch: OnchainSendBatchRequestModel = {
   expirationTimestamp: 1_800_000_000,
 };
 export type BatchSend = SharedWalletApi['onchainSendBatch'];
+export const batchSkipSync: OnchainSendBatchRequestModel = {
+  recipients: [{ invoice: 'rgb:a' }],
+  // @ts-expect-error rgb-lib send has no skipSync
+  skipSync: true,
+};
 export type BatchBegin = IBeginEndFlows['onchainSendBatchBegin'];
 export const begun: Awaited<ReturnType<BatchBegin>> = {
   psbt: 'cHNidP8=',

@@ -628,6 +628,4 @@ export interface OnchainSendBatchRequestModel {
    * anything else rejects with `INVALID_PARAMS`.
    */
   expirationTimestamp?: number;
-  /** Skip the wallet sync before building the transfer. */
-  skipSync?: boolean;
 }

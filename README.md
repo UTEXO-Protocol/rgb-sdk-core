@@ -106,7 +106,7 @@ With `createEngine`, the suite also calls the engine: `drainTo` and `beginEnd.dr
 
 `WalletMaintenanceApi.drainTo({ address, feeRate?, destroyAssets: true })` spends every UTXO of the wallet, the colored ones too, so **every RGB asset of the wallet is destroyed**. Without `destroyAssets: true` it rejects with `INVALID_PARAMS`. To move BTC only, use `sendBtc`.
 
-`onchainSendBatch({ recipients, donation?, feeRate?, minConfirmations?, expirationTimestamp?, skipSync? })` pays several RGB invoices, of one or more assets, in one transaction. `beginEnd.onchainSendBatchBegin` returns its PSBT; `onchainSendEnd` finishes it.
+`onchainSendBatch({ recipients, donation?, feeRate?, minConfirmations?, expirationTimestamp? })` pays several RGB invoices, of one or more assets, in one transaction. `beginEnd.onchainSendBatchBegin` returns its PSBT; `onchainSendEnd` finishes it.
 
 `ReceivedMintApi` (`receivedMint`) is for a wallet that receives BFA mints: `getReceivedMint(recipientId, { refreshIncoming })` returns the checked mint terms the EVM lock has to match (`opid`, `lockId`, `amount`, `beforeBlock`, `evmChainId`, `bridgeContract`; integers as decimal strings), plus `assetId` when the engine can read it from the checked consignment, or `undefined` while no checked mint is ready. `refreshIncoming: true` first refreshes the wallet's pending incoming transfers only.
 
