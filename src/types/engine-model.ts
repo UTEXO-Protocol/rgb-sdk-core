@@ -7,15 +7,18 @@
  * transfers and assignments. An engine does not have to produce every variant
  * of a union.
  *
- * Numbers: balances and supplies are plain `number`. An adapter must reject a
- * value above `Number.MAX_SAFE_INTEGER` with an error; it must never round.
+ * Amounts: every RGB amount an adapter returns is a `bigint` in base units
+ * (u64), exact. Every RGB amount it takes is an `AmountInput` (`number |
+ * bigint | string`), normalised with `normalizeAmount()`. BTC amounts in sats
+ * stay `number`.
  *
- * The older `Transfer` / `Unspent` / `InvoiceData` / `ListAssets` types stay
- * unchanged for `IUTEXOProtocol`.
+ * The older `Transfer` / `Unspent` / `InvoiceData` / `ListAssets` types are
+ * still those of `IUTEXOProtocol`; they follow the same amount rule.
  */
 
 import type { Network } from '../crypto/types';
 import type {
+  AmountInput,
   AssetSchema,
   AssignmentType,
   Balance,
@@ -47,6 +50,27 @@ export interface WalletNetworkInfo {
   blockHeight?: number;
 }
 
+/**
+ * Address reuse options of an rgb-lib engine (rgb-lib `addressReuseVanilla`
+ * and `addressReuseColoredAuto`). Engines take them in their own open or
+ * restore parameters; this type fixes what they mean.
+ *
+ * Both settings are part of the wallet's identity: rgb-lib stores them with
+ * the wallet and in its backups and never changes them.
+ * - **Omitted:** the engine uses the value stored in the wallet or the backup
+ *   being restored. A new wallet gets `false`.
+ * - **Given:** checked strictly. A value that differs from the stored one
+ *   rejects with `WALLET_SETTING_MISMATCH` (`setting` is the option name
+ *   below, `expected` the stored value, `provided` the given one), before
+ *   the wallet opens or the restore replaces any state.
+ */
+export interface AddressReuseOptions {
+  /** Reuse one vanilla (BTC) receive address. */
+  reuseAddresses?: boolean;
+  /** Reuse colored addresses automatically. */
+  reuseColoredAddresses?: boolean;
+}
+
 /** Read options for balance, unspent and transaction listings. */
 export interface ReadOptions {
   /**
@@ -62,18 +86,16 @@ export interface ReadOptions {
 /** Asset schema names as the engines report them. */
 export type AssetSchemaName = 'Nia' | 'Cfa' | 'Uda' | 'Ifa' | 'Bfa';
 
-/** Exact amount: the decimal string is always safe; the number only when it fits. */
+/** Amount a transfer moves. */
 export interface TransferAmount {
-  /** Decimal base units, safe to serialize over JSON. */
-  amountBaseUnits?: string;
-  /** Present only when the exact amount fits `Number.MAX_SAFE_INTEGER`. */
-  amount?: number;
+  /** Base units (u64), exact. */
+  amount?: bigint;
 }
 
 export interface WalletAssignment {
   type: AssignmentType | 'MintRight' | 'LinkRight';
-  amount?: number;
-  amountBaseUnits?: string;
+  /** Base units (u64), exact; for `Fungible` and `InflationRight`. */
+  amount?: bigint;
 }
 
 export type WalletTransfer = Omit<
@@ -139,13 +161,13 @@ export interface AssetBfa {
   name: string;
   details?: string;
   precision: number;
-  /** Supply issued at creation, when the engine reports it (rgb-lib bfa.8 and later do not). */
-  initialSupply?: number;
-  /** Supply known to circulate, as read from the bridge contract, when the engine reports it. */
-  knownCirculatingSupply?: number;
+  /** Supply issued at creation, in base units, when the engine reports it (current rgb-lib does not). */
+  initialSupply?: bigint;
+  /** Supply known to circulate, in base units, as read from the bridge contract, when the engine reports it. */
+  knownCirculatingSupply?: bigint;
   timestamp: number;
   addedAt: number;
-  balance: Balance & { offchainOutbound?: number; offchainInbound?: number };
+  balance: Balance & { offchainOutbound?: bigint; offchainInbound?: bigint };
   media?: { filePath: string; digest: string; mime: string };
   rejectListUrl?: string;
 }
@@ -167,7 +189,8 @@ export interface BfaCapabilities {
 
 /**
  * What the EVM lock of a received BFA mint has to match, once the wallet has
- * checked the mint. u64 values are exact decimal strings.
+ * checked the mint. The RGB amount is a `bigint`; the EVM values are exact
+ * decimal strings.
  */
 export interface ReceivedMint {
   /**
@@ -179,8 +202,8 @@ export interface ReceivedMint {
   opid: string;
   /** ID the lock has to be made for (hex), committing to the mint operation and its TX. */
   lockId: string;
-  /** Amount minted, in base units, that the lock has to match. */
-  amount: string;
+  /** Amount minted, in base units (u64), that the lock has to match. */
+  amount: bigint;
   /** EVM block the lock has to be included before. */
   beforeBlock: string;
   /** EIP-155 chain ID of the EVM chain of the asset's bridge contract. */
@@ -201,8 +224,8 @@ export interface ReceivedMintOptions {
 
 export interface BurnParams {
   assetId: string;
-  /** Exact decimal base units. */
-  amount: string;
+  /** Base units, at least 1. */
+  amount: AmountInput;
   /** 32-byte commitment encoded as 64 hex characters, without 0x. */
   burnRecipient?: string;
   /** Positive integer sat/vB. */
@@ -218,6 +241,33 @@ export interface BurnResult {
 }
 
 // ── Transfer refresh ─────────────────────────────────────────────────────────
+
+/** Transfer statuses a refresh can be limited to (rgb-lib `RefreshTransferStatus`). */
+export type RefreshFilterStatus = Extract<
+  TransferStatus,
+  | 'WaitingCounterparty'
+  | 'WaitingSafeHeight'
+  | 'WaitingBroadcast'
+  | 'WaitingConfirmations'
+>;
+
+/** One refresh filter (rgb-lib `RefreshFilter`). */
+export interface RefreshFilter {
+  status: RefreshFilterStatus;
+  /** `true` for incoming transfers, `false` for outgoing ones. */
+  incoming: boolean;
+}
+
+/** Options of `refresh()`. */
+export interface RefreshOptions extends ReadOptions {
+  /** Refresh only the transfers of this asset. Omit for all assets. */
+  assetId?: string;
+  /**
+   * Refresh only the transfers that match at least one filter. Omit, or pass
+   * an empty array, for all pending transfers.
+   */
+  filter?: RefreshFilter[];
+}
 
 export interface RefreshFailure {
   name: string;
@@ -242,7 +292,7 @@ export interface IndexerUrlInfo {
   indexerProtocol: string;
 }
 
-/** Contract metadata; supplies are exact u64 decimal strings. */
+/** Contract metadata; supplies are exact base units (u64). */
 export interface AssetMetadata {
   assetSchema: AssetSchemaName;
   name: string;
@@ -251,9 +301,9 @@ export interface AssetMetadata {
   details?: string;
   /** **Unix seconds**. */
   timestamp: number;
-  initialSupply: string;
-  maxSupply: string;
-  knownCirculatingSupply: string;
+  initialSupply: bigint;
+  maxSupply: bigint;
+  knownCirculatingSupply: bigint;
   /** RGB_L1 only. */
   rejectListUrl?: string;
   /** RGB_L1 only: the contract an IFA/BFA asset was linked from. */
@@ -266,7 +316,8 @@ export interface IssueAssetCfaParams {
   name: string;
   details?: string | null;
   precision: number;
-  amounts: number[];
+  /** Base units per allocation; the total must be at most u64::MAX. */
+  amounts: AmountInput[];
   /** Local media file (absolute path or `file://` URI) attached to the contract. */
   filePath?: string | null;
 }
@@ -280,4 +331,30 @@ export interface IssueAssetUdaParams {
   mediaFilePath?: string | null;
   /** Local attachment files. */
   attachmentsFilePaths?: string[];
+}
+
+// ── Drain ────────────────────────────────────────────────────────────────────
+
+/**
+ * Parameters of `drainTo` / `drainToBegin`.
+ *
+ * **Destroys RGB assets.** A drain spends every UTXO of the wallet, the
+ * colored ones included, so every asset allocated to them is lost for good.
+ */
+export interface DrainToParams {
+  /** Bitcoin address that receives everything. */
+  address: string;
+  /** sat/vB; omit for the engine's default. */
+  feeRate?: number;
+  /**
+   * Consent to destroy every RGB asset of the wallet. Must be `true`: the
+   * engine rejects anything else with `INVALID_PARAMS` before any other step.
+   */
+  destroyAssets: true;
+}
+
+/** Parameters of `beginEnd.drainToEnd`. */
+export interface DrainToEndParams {
+  /** The PSBT `drainToBegin` returned, signed. */
+  signedPsbt: string;
 }

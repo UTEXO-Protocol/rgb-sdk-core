@@ -46,8 +46,8 @@ export class NetworkError extends SDKError {
 export class ValidationError extends SDKError {
   public readonly field?: string;
 
-  constructor(message: string, field?: string) {
-    super(message, 'VALIDATION_ERROR');
+  constructor(message: string, field?: string, code = 'VALIDATION_ERROR') {
+    super(message, code);
     this.name = 'ValidationError';
     this.field = field;
     Object.setPrototypeOf(this, ValidationError.prototype);

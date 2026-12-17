@@ -22,6 +22,7 @@ import type {
   OnchainReceiveParams,
   ReadOptions,
   ReceiveParams,
+  RefreshOptions,
   RefreshTransfersResult,
   WalletIdentity,
   WalletInvoiceData,
@@ -43,6 +44,7 @@ import type {
   IssueAssetIfaRequestModel,
   IssueAssetNiaRequestModel,
   OnchainReceiveResponse,
+  OnchainSendBatchRequestModel,
   OnchainSendRequestModel,
   OnchainSendResponse,
   SendBtcBeginRequestModel,
@@ -60,7 +62,7 @@ import type {
  * implements as a literal; it never copies a runtime value from core, so a
  * newer core copy cannot make an old engine claim a newer contract.
  */
-export type SharedWalletContractVersion = '1';
+export type SharedWalletContractVersion = '2';
 
 export interface EngineLifecycleApi<TUnlockParams> {
   /**
@@ -115,6 +117,17 @@ export interface EngineRgbAssetsApi {
 export interface EngineOnchainApi {
   onchainReceive(params: OnchainReceiveParams): Promise<OnchainReceiveResponse>;
   onchainSend(params: OnchainSendRequestModel): Promise<OnchainSendResponse>;
+  /**
+   * Pays several RGB invoices, of one or more assets, in one Bitcoin
+   * transaction (rgb-lib `send` with a recipient map); returns its txid and
+   * batch transfer index. Rejects with `INVALID_PARAMS` before any network
+   * call for an empty `recipients`, a recipient ID that appears twice, or an
+   * asset that cannot be told from the invoice and `assetId`; with
+   * `INVALID_AMOUNT` for an amount that is not a u64.
+   */
+  onchainSendBatch(
+    params: OnchainSendBatchRequestModel
+  ): Promise<OnchainSendResponse>;
 }
 
 export interface EngineHistoryApi {
@@ -124,9 +137,13 @@ export interface EngineHistoryApi {
   /**
    * Refreshes pending transfers and reports what changed, keyed by batch
    * transfer ID. Kept distinct from `syncWallet()`. `skipSync: true` skips the
-   * sync before the refresh.
+   * sync before the refresh; `assetId` and `filter` limit which transfers are
+   * refreshed (rgb-lib `refresh(assetId, filter, skipSync)`). An engine
+   * accepts every {@link RefreshFilterStatus} (`WaitingCounterparty`,
+   * `WaitingSafeHeight`, `WaitingBroadcast`, `WaitingConfirmations`); any
+   * other status rejects with `INVALID_PARAMS`.
    */
-  refresh(options?: ReadOptions): Promise<RefreshTransfersResult>;
+  refresh(options?: RefreshOptions): Promise<RefreshTransfersResult>;
   /** `refresh()` without the result. */
   refreshWallet(): Promise<void>;
   /** Syncs chain/wallet state. */

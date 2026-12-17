@@ -50,6 +50,21 @@ export {
 } from './utils/validation';
 export { isNetwork } from './utils/network';
 export {
+  normalizeAmount,
+  normalizeIssuanceAmounts,
+  InvalidAmountError,
+  U64_MAX,
+} from './utils/amount';
+export {
+  InvalidParamsError,
+  MAX_EXPIRATION_SECONDS,
+  MAX_TRANSPORT_ENDPOINTS,
+  validateReceiveExpiration,
+  validateSendExpiration,
+  validateTransportEndpoints,
+} from './utils/limits';
+export type { SendExpirationContext } from './utils/limits';
+export {
   isUmaAddress,
   normalizeLightningAddress,
   parseLightningAddress,
@@ -107,8 +122,13 @@ export {
   isEngineError,
   assertEngineContract,
   EngineContractError,
+  findWalletSettingMismatch,
 } from './engine';
-export type { EngineError, SharedEngineErrorCode } from './engine';
+export type {
+  EngineError,
+  SharedEngineErrorCode,
+  WalletSettingMismatchError,
+} from './engine';
 
 // VSS defaults
 export { DEFAULT_VSS_SERVER_URL, getVssConfigs } from './utexo/config/vss';

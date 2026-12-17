@@ -159,11 +159,14 @@ export const CARRIER_GROUPS = [
       'createUtxosBegin',
       'createUtxosEnd',
       'onchainSendBegin',
+      'onchainSendBatchBegin',
       'onchainSendEnd',
       'sendBtcBegin',
       'sendBtcEnd',
       'inflateBegin',
       'inflateEnd',
+      'drainToBegin',
+      'drainToEnd',
     ],
   },
 ] as const;
@@ -439,5 +442,6 @@ export {
   SHARED_WALLET_METHODS,
   ENGINE_EXTENSIONS,
   ENGINE_CONTRACT_VERSION_UNDER_TEST,
+  REFRESH_FILTER_STATUSES,
 } from './engine';
 export type { EngineConformanceOptions, EngineExtensionName } from './engine';

@@ -1,6 +1,124 @@
 # Changelog
 
-## 1.0.0-beta.12 (unreleased)
+## 1.0.0-beta.13 (unreleased)
+
+Engine contract **version 2** (`SharedWalletContractVersion = '2'`), aligned
+with rgb-lib 0.3.0-beta.8. A v1 engine is not a v2 engine:
+`assertEngineContract` and `UTEXOWallet` refuse one they do not accept.
+Engines and the facade need a release that implements v2; publish core first,
+then the engines, then the facade.
+
+### Migration
+
+- **Amounts are `bigint`.** Every RGB amount you read is a `bigint`:
+  - compare with `0n`, not `0` (`balance.settled > 0n`); `===` between a
+    `bigint` and a `number` is always `false`;
+  - do not mix with `number` in arithmetic (`1n + 1` throws); convert sats or
+    counts explicitly with `BigInt(n)`;
+  - show it with `fromUnitsBigInt(amount, precision)`, not `Number(amount)`,
+    which loses precision above 2^53;
+  - convert with `String(amount)` before `JSON.stringify`, which throws on
+    `bigint`.
+  Inputs need no change: `number`, `bigint` and decimal strings are accepted.
+  Code that read `amountBaseUnits` reads `amount` instead.
+- **`drainTo` is not a BTC sweep.** It spends every UTXO, the colored ones
+  too, and destroys every RGB asset of the wallet. Do not add
+  `destroyAssets: true` just to make a v1 call compile: to move BTC only, use
+  `sendBtc`. The v1 documentation said `drainTo` sent the vanilla balance
+  only; that was wrong for `@utexo/rgb-sdk-rn` up to 1.0.0-beta.45, whose
+  `drainTo` already called rgb-lib's drain and spent colored UTXOs.
+- **Begins return an object.** `beginEnd.onchainSendBegin` returns
+  `{ psbt, batchTransferIdx }` instead of the PSBT string.
+- **Address reuse settings.** Omit `reuseAddresses` / `reuseColoredAddresses`
+  to open a wallet or restore a backup with the value it was created with; a
+  value that differs is `WALLET_SETTING_MISMATCH`.
+
+### Changed (breaking)
+
+- **RGB amounts are `bigint` out, `AmountInput` in.** Every RGB amount the
+  core types return is a `bigint` in base units: `Balance`, `AssetBalance`,
+  `issuedSupply`, `initialSupply`, `maxSupply`, `knownCirculatingSupply`
+  (`AssetNIA`, `AssetIfa`, `AssetCFA`, `AssetBfa`, `AssetMetadata`),
+  `TransferAmount.amount`, `WalletAssignment.amount`, `Assignment.amount`,
+  `ReceivedMint.amount`. Every RGB amount they take is
+  `AmountInput = number | bigint | string`: `amounts`, `inflationAmounts`,
+  receive and send `amount`, `BurnParams.amount`, `Recipient.amount`,
+  `BatchRecipient.assignment.Fungible`. BTC amounts in sats stay `number`.
+- `TransferAmount.amountBaseUnits` and `WalletAssignment.amountBaseUnits` are
+  removed: `amount` is now exact. `AssetMetadata` supplies and `BurnParams`
+  amounts are no longer decimal strings.
+- `BtcBalance.vanilla` and `colored` are the new `SatBalance` (sats as
+  `number`); `Balance` is the RGB balance (`bigint`).
+- **`WalletMaintenanceApi.drainTo` follows rgb-lib**: it spends every UTXO,
+  the colored ones included, and so **destroys every RGB asset** of the
+  wallet. It takes `DrainToParams` `{ address, feeRate?, destroyAssets: true }`
+  (the literal type `true`) and rejects with `INVALID_PARAMS` without
+  `destroyAssets: true`.
+- `IBeginEndFlows`:
+  - `onchainSendBegin` and the new `onchainSendBatchBegin` return
+    `OnchainSendBeginResult` `{ psbt, batchTransferIdx }` (rgb-lib
+    `SendBeginResult`), so an abandoned begin can be released with
+    `failTransfers({ batchTransferIdx })`;
+  - new `drainToBegin(DrainToParams)` → unsigned PSBT (a drain has no batch
+    transfer; release an abandoned one with `abortPendingVanillaTx`) and
+    `drainToEnd({ signedPsbt })` → txid.
+  A `beginEnd` carrier must implement the new methods.
+- `SharedWalletApi` (base) has `onchainSendBatch`.
+- `SharedEngineErrorCode` has two new codes, which an exhaustive `switch`
+  must handle:
+  - `INVALID_AMOUNT`: an amount that is not a valid integer for its field
+    (RGB amounts outside 0..u64::MAX, an issuance total above u64::MAX, sats
+    and other u64 inputs out of range);
+  - `WALLET_SETTING_MISMATCH`: a wallet or backup created with another value
+    of a fixed setting (rgb-lib `WalletSettingMismatch`).
+- `validateBurnParams` accepts an `AmountInput` amount; a bad amount throws
+  `InvalidAmountError` (code `INVALID_AMOUNT`, still a `ValidationError`).
+- Conformance: `ENGINE_CONTRACT_VERSION_UNDER_TEST` is `'2'`;
+  `SHARED_WALLET_METHODS` and the `beginEnd` entry of `CARRIER_GROUPS` list
+  the new methods.
+
+### Added
+
+- `AmountInput`, `normalizeAmount(value, field?)` → `bigint`,
+  `normalizeIssuanceAmounts(amounts, field?)` (also checks the total against
+  u64::MAX), `InvalidAmountError`, `U64_MAX`. `ValidationError` takes an
+  optional `code`.
+- **Batch send**: `onchainSendBatch(OnchainSendBatchRequestModel)` with
+  `recipients: OnchainSendBatchRecipient[]` (`invoice`, `assetId?`,
+  `amount?`, `witnessData?`), `donation?`, `feeRate?`, `minConfirmations?`,
+  `expirationTimestamp?`; returns `OnchainSendResponse`.
+  `beginEnd.onchainSendBatchBegin` + `onchainSendEnd` for external signing.
+- `refresh(options?: RefreshOptions)`: `assetId?` and
+  `filter?: RefreshFilter[]`, `{ status, incoming }` with every rgb-lib
+  refresh status: `WaitingCounterparty`, `WaitingSafeHeight`,
+  `WaitingBroadcast`, `WaitingConfirmations` (`RefreshFilterStatus`).
+- `InvoiceRequest.expirationTimestamp?` (absolute Unix seconds, wins over
+  `durationSeconds`) and `transportEndpoints?` (at most one).
+- rgb-lib limits as validators that throw the new `InvalidParamsError` (code
+  `INVALID_PARAMS`): `validateTransportEndpoints`,
+  `validateReceiveExpiration` (`now ≤ t ≤ now + 10 years`),
+  `validateSendExpiration` (`now + 5 min ≤ t ≤ now + 10 years`, and unless a
+  donation `t ≤ earliest invoice expiry − 10 min`), `MAX_TRANSPORT_ENDPOINTS`,
+  `MAX_EXPIRATION_SECONDS`, type `SendExpirationContext`.
+- `IssueAssetIfaRequestModel.linkRight?`, `linkedFromContract?`,
+  `skipContractChecks?`.
+- `WalletSettingMismatchError` (`setting`, `expected`, `provided`) and
+  `findWalletSettingMismatch(error)`, which also looks in the `cause` chain.
+- `AddressReuseOptions` (`reuseAddresses?`, `reuseColoredAddresses?`): what
+  the engines' address reuse options mean. Omitted, the engine adopts the
+  value stored in the wallet or backup (a new wallet gets `false`); given, it
+  is checked strictly.
+- `AddressRotationApi.rotateVanillaAddress` documents that a wallet with
+  vanilla address reuse on rejects with `UNSUPPORTED_CAPABILITY`.
+- Conformance: `runEngineConformanceChecks({ createEngine })` calls a ready
+  engine: drain refusal without `destroyAssets: true`, `INVALID_PARAMS` for an
+  empty batch send, a batch amount that differs from the invoice's and an
+  unknown refresh filter status, `refresh` with all four statuses and with
+  `assetId`, RGB amounts as `bigint` and sats as `number`. New
+  `REFRESH_FILTER_STATUSES`.
+- `npm run test:types`: compile-time contract checks against `dist/`.
+
+## 1.0.0-beta.12
 
 ### Added
 

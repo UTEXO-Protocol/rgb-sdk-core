@@ -152,11 +152,28 @@ describe('validateBurnParams', () => {
     expect(fieldOf({ ...valid, minConfirmations: 255 })).toBeUndefined();
   });
 
+  it('accepts the amount as number, bigint or decimal string', () => {
+    expect(fieldOf({ ...valid, amount: 1 })).toBeUndefined();
+    expect(
+      fieldOf({ ...valid, amount: 18446744073709551615n })
+    ).toBeUndefined();
+  });
+
+  it('rejects a bad amount with INVALID_AMOUNT', () => {
+    expect(() => validateBurnParams({ ...valid, amount: 0n })).toThrow(
+      expect.objectContaining({ code: 'INVALID_AMOUNT', field: 'amount' })
+    );
+    expect(() => validateBurnParams({ ...valid, amount: '0' })).toThrow(
+      expect.objectContaining({ code: 'INVALID_AMOUNT', field: 'amount' })
+    );
+  });
+
   it.each([
     [null, 'assetId'],
     [{ ...valid, assetId: 'asset' }, 'assetId'],
     [{ ...valid, assetId: 'rgb:' + 'a'.repeat(253) }, 'assetId'],
-    [{ ...valid, amount: 1 }, 'amount'],
+    [{ ...valid, amount: 1.5 }, 'amount'],
+    [{ ...valid, amount: null }, 'amount'],
     [{ ...valid, amount: '0' }, 'amount'],
     [{ ...valid, amount: '01' }, 'amount'],
     [{ ...valid, amount: '-1' }, 'amount'],
