@@ -113,8 +113,13 @@ export {
   isEngineError,
   assertEngineContract,
   EngineContractError,
+  findWalletSettingMismatch,
 } from './engine';
-export type { EngineError, SharedEngineErrorCode } from './engine';
+export type {
+  EngineError,
+  SharedEngineErrorCode,
+  WalletSettingMismatchError,
+} from './engine';
 
 // VSS defaults
 export { DEFAULT_VSS_SERVER_URL, getVssConfigs } from './utexo/config/vss';

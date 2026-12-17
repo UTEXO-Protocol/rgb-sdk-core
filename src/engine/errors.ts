@@ -11,7 +11,11 @@
  */
 
 import { SDKError } from '../errors';
-import type { WalletProtocol } from '../types/engine-model';
+import type {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- doc link
+  AddressReuseOptions,
+  WalletProtocol,
+} from '../types/engine-model';
 
 /** Codes with the same meaning in every engine. Engines may add their own. */
 export type SharedEngineErrorCode =
@@ -28,6 +32,13 @@ export type SharedEngineErrorCode =
   | 'INVALID_AMOUNT'
   /** The call is not allowed in the current lifecycle state. */
   | 'WALLET_INVALID_STATE'
+  /**
+   * The wallet, or the backup being restored, was created with another value
+   * of a setting that cannot change (rgb-lib `WalletSettingMismatch`). The
+   * error is a {@link WalletSettingMismatchError}: `setting`, `expected`,
+   * `provided`. See {@link AddressReuseOptions} for the address reuse rule.
+   */
+  | 'WALLET_SETTING_MISMATCH'
   | 'WALLET_NOT_INITIALIZED'
   | 'WALLET_OFFLINE'
   | 'WALLET_DISPOSED';
@@ -39,6 +50,25 @@ export interface EngineError {
   readonly operation: string | undefined;
   readonly protocol: WalletProtocol | undefined;
   readonly cause?: unknown;
+}
+
+/**
+ * `WALLET_SETTING_MISMATCH`: a setting given when opening or restoring a
+ * wallet differs from the one the wallet (or its backup) was created with.
+ * The details are own properties, like the rest of the engine error shape.
+ */
+export interface WalletSettingMismatchError extends EngineError {
+  readonly code: 'WALLET_SETTING_MISMATCH';
+  /**
+   * The engine's option name when it has one (`reuseAddresses`,
+   * `reuseColoredAddresses`); otherwise the runtime's setting name as it
+   * reports it (rgb-lib: the snake_case field, e.g. `supported_schemas`).
+   */
+  readonly setting: string;
+  /** Value the wallet or backup was created with, as text (`"false"`). */
+  readonly expected: string;
+  /** Value the caller passed, as text (`"true"`). */
+  readonly provided: string;
 }
 
 const PROTOCOLS: readonly (WalletProtocol | undefined)[] = [
@@ -64,6 +94,32 @@ export function isEngineError(
   if (!PROTOCOLS.includes(v.protocol as WalletProtocol | undefined))
     return false;
   return code === undefined || v.code === code;
+}
+
+/**
+ * The {@link WalletSettingMismatchError} in `value` or in its `cause` chain
+ * (an engine may wrap it, e.g. in a failed restore), or `undefined`.
+ */
+export function findWalletSettingMismatch(
+  value: unknown
+): WalletSettingMismatchError | undefined {
+  let current = value;
+  for (let depth = 0; depth < 8 && current != null; depth += 1) {
+    if (isEngineError(current, 'WALLET_SETTING_MISMATCH')) {
+      const v = current as unknown as Record<string, unknown>;
+      if (
+        typeof v.setting === 'string' &&
+        typeof v.expected === 'string' &&
+        typeof v.provided === 'string'
+      )
+        return current as WalletSettingMismatchError;
+    }
+    current =
+      typeof current === 'object'
+        ? (current as { cause?: unknown }).cause
+        : undefined;
+  }
+  return undefined;
 }
 
 /** Raised by `assertEngineContract()`; also a valid `EngineError`. */

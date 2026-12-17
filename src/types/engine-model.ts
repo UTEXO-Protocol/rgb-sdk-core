@@ -50,6 +50,27 @@ export interface WalletNetworkInfo {
   blockHeight?: number;
 }
 
+/**
+ * Address reuse options of an rgb-lib engine (rgb-lib `addressReuseVanilla`
+ * and `addressReuseColoredAuto`). Engines take them in their own open or
+ * restore parameters; this type fixes what they mean.
+ *
+ * Both settings are part of the wallet's identity: rgb-lib stores them with
+ * the wallet and in its backups and never changes them.
+ * - **Omitted:** the engine uses the value stored in the wallet or the backup
+ *   being restored. A new wallet gets `false`.
+ * - **Given:** checked strictly. A value that differs from the stored one
+ *   rejects with `WALLET_SETTING_MISMATCH` (`setting` is the option name
+ *   below, `expected` the stored value, `provided` the given one), before
+ *   the wallet opens or the restore replaces any state.
+ */
+export interface AddressReuseOptions {
+  /** Reuse one vanilla (BTC) receive address. */
+  reuseAddresses?: boolean;
+  /** Reuse colored addresses automatically. */
+  reuseColoredAddresses?: boolean;
+}
+
 /** Read options for balance, unspent and transaction listings. */
 export interface ReadOptions {
   /**

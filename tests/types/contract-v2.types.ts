@@ -4,6 +4,7 @@
  * stops failing makes its `@ts-expect-error` an error.
  */
 import type {
+  AddressReuseOptions,
   AmountInput,
   AssetBalance,
   AssetMetadata,
@@ -23,6 +24,8 @@ import type {
   TransferAmount,
   WalletAssignment,
   WalletMaintenanceApi,
+  WalletSettingMismatchError,
+  SharedEngineErrorCode,
 } from '../../dist/index';
 
 // ── Amounts: bigint out, number | bigint | string in ─────────────────────────
@@ -121,3 +124,14 @@ export const invoice: InvoiceRequest = {
 export const version: SharedWalletContractVersion = '2';
 // @ts-expect-error v1 engines are not v2 engines
 export const oldVersion: SharedWalletContractVersion = '1';
+
+// ── Wallet settings ──────────────────────────────────────────────────────────
+
+export const reuse: AddressReuseOptions = {};
+export const strictReuse: AddressReuseOptions = {
+  reuseAddresses: false,
+  reuseColoredAddresses: true,
+};
+export const mismatchCode: SharedEngineErrorCode = 'WALLET_SETTING_MISMATCH';
+export const settingOf = (e: WalletSettingMismatchError): string =>
+  `${e.setting}: ${e.expected} -> ${e.provided}`;
