@@ -102,6 +102,15 @@ describe('normalizeIssuanceAmounts', () => {
     });
   });
 
+  it('rejects a hole in a sparse array', () => {
+    // eslint-disable-next-line no-sparse-arrays
+    const sparse = [1, , 2] as unknown as number[];
+    expect(errorOf(() => normalizeIssuanceAmounts(sparse))).toMatchObject({
+      code: 'INVALID_AMOUNT',
+      field: 'amounts[1]',
+    });
+  });
+
   it('rejects a non-array', () => {
     expect(
       errorOf(() => normalizeIssuanceAmounts('1' as unknown as string[]))

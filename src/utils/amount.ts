@@ -17,8 +17,10 @@ export const U64_MAX = 18446744073709551615n;
 const DECIMAL = /^(0|[1-9][0-9]*)$/;
 
 /**
- * An RGB amount that is not a u64 integer, or an issuance whose total is
- * above u64::MAX. Code `INVALID_AMOUNT`; `field` names the input. It has the
+ * An amount that is not a valid integer for its field: an RGB amount that is
+ * not a u64, an issuance whose total is above u64::MAX, or a sat amount or
+ * other u64 integer input out of range (engines raise it for those too).
+ * Code `INVALID_AMOUNT`; `field` names the input. It has the
  * {@link EngineError} shape (`operation` and `protocol` are `undefined`), so
  * `isEngineError(e, 'INVALID_AMOUNT')` is true for it.
  */
@@ -110,7 +112,11 @@ export function normalizeIssuanceAmounts(
   if (!Array.isArray(amounts)) {
     throw new InvalidAmountError(`${field} must be an array`, field);
   }
-  const result = amounts.map((a, i) => normalizeAmount(a, `${field}[${i}]`));
+  // By index, not map(): map() skips the holes of a sparse array ([1, , 2]).
+  const result: bigint[] = [];
+  for (let i = 0; i < amounts.length; i += 1) {
+    result.push(normalizeAmount(amounts[i], `${field}[${i}]`));
+  }
   const total = result.reduce((sum, a) => sum + a, 0n);
   if (total > U64_MAX) {
     throw new InvalidAmountError(

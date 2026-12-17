@@ -26,8 +26,10 @@ export type SharedEngineErrorCode =
   /** An invalid input value or combination. */
   | 'INVALID_PARAMS'
   /**
-   * An RGB amount that is not an integer in 0..u64::MAX, or an issuance whose
-   * total is above u64::MAX (`InvalidAmountError`).
+   * An amount that is not a valid integer for its field: an RGB amount
+   * outside 0..u64::MAX, an issuance whose total is above u64::MAX, or a sat
+   * amount or other u64 integer input out of its range
+   * (`InvalidAmountError`). Other invalid inputs are `INVALID_PARAMS`.
    */
   | 'INVALID_AMOUNT'
   /** The call is not allowed in the current lifecycle state. */
