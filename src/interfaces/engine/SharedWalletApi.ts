@@ -62,7 +62,7 @@ import type {
  * implements as a literal; it never copies a runtime value from core, so a
  * newer core copy cannot make an old engine claim a newer contract.
  */
-export type SharedWalletContractVersion = '1';
+export type SharedWalletContractVersion = '2';
 
 export interface EngineLifecycleApi<TUnlockParams> {
   /**

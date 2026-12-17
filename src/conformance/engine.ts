@@ -14,17 +14,23 @@
  *   engineClass: RgbLibRn,
  *   createEngineSync: () => new RgbLibRn(params, keys, fakeBinding),
  *   extensions: ['restartable', 'fileBackup', 'maintenance', 'burn', 'consignment', 'consignmentFile'],
+ *   createEngine: async () => readyEngineWithFakeBinding(),
  * });
  * ```
+ *
+ * With `createEngine`, the suite also calls the engine: refusals that must
+ * happen before any side effect (a drain without `destroyAssets: true`, an
+ * empty batch send, an unknown refresh filter status), the `refresh` options,
+ * and that RGB amounts come back as `bigint` and BTC amounts as `number`.
  */
 
-import { assertEngineContract } from '../engine/errors';
+import { assertEngineContract, isEngineError } from '../engine/errors';
 import { CARRIER_GROUPS } from './index';
 import { resolveRunner } from './runner';
 import type { RunnerBindings } from './runner';
 
 /** The contract version this core release defines. Test tooling only. */
-export const ENGINE_CONTRACT_VERSION_UNDER_TEST = '1';
+export const ENGINE_CONTRACT_VERSION_UNDER_TEST = '2';
 
 /** Methods of `SharedWalletApi`, as data: interfaces are erased at runtime. */
 export const SHARED_WALLET_METHODS = [
@@ -57,6 +63,7 @@ export const SHARED_WALLET_METHODS = [
   // on-chain
   'onchainReceive',
   'onchainSend',
+  'onchainSendBatch',
   // history
   'listTransfers',
   'listTransactions',
@@ -103,6 +110,62 @@ export interface EngineConformanceOptions extends RunnerBindings {
   createEngineSync?: () => Record<string, unknown>;
   /** Extensions the engine implements. All others must be absent. */
   extensions: readonly EngineExtensionName[];
+  /**
+   * Builds an engine that is initialized and unlocked, usually over a fake
+   * runtime. It must be able to answer `listAssets()`, `getAssetBalance()`
+   * for each listed asset, `getBtcBalance({ skipSync: true })` and
+   * `refresh()`. Without it the call checks are skipped.
+   */
+  createEngine?: () => Promise<Record<string, unknown>>;
+}
+
+/** Fields of a listed asset, or of its `balance`, that hold RGB amounts. */
+const RGB_SUPPLY_FIELDS = [
+  'issuedSupply',
+  'initialSupply',
+  'maxSupply',
+  'knownCirculatingSupply',
+] as const;
+const RGB_BALANCE_FIELDS = [
+  'settled',
+  'future',
+  'spendable',
+  'offchainOutbound',
+  'offchainInbound',
+] as const;
+
+type AnyFn = (...args: unknown[]) => Promise<unknown>;
+
+/** Calls `engine[method](...args)` and returns what it rejected with. */
+async function rejectionOf(
+  engine: Record<string, unknown>,
+  method: string,
+  ...args: unknown[]
+): Promise<unknown> {
+  try {
+    await (engine[method] as AnyFn).call(engine, ...args);
+  } catch (e) {
+    return e;
+  }
+  return undefined;
+}
+
+/** Engine error code of `value`, or a description of what it is instead. */
+function codeOf(value: unknown): string {
+  if (value === undefined) return '(resolved)';
+  return isEngineError(value) ? value.code : `(not an engine error: ${value})`;
+}
+
+/** Names of the RGB amount fields of `record` that are present and not `bigint`. */
+function nonBigintFields(
+  record: Record<string, unknown> | undefined,
+  fields: readonly string[],
+  prefix: string
+): string[] {
+  if (!record) return [];
+  return fields
+    .filter((f) => record[f] !== undefined && typeof record[f] !== 'bigint')
+    .map((f) => `${prefix}${f}: ${typeof record[f]}`);
 }
 
 export function runEngineConformanceChecks(
@@ -151,8 +214,11 @@ export function runEngineConformanceChecks(
     });
 
     const build = opts.createEngineSync;
-    if (!build) return;
+    if (build) describeInstance(build);
+    if (opts.createEngine) describeCalls(opts.createEngine);
+  });
 
+  function describeInstance(build: () => Record<string, unknown>): void {
     describe('instance', () => {
       it(`declares contractVersion '${ENGINE_CONTRACT_VERSION_UNDER_TEST}'`, () => {
         expect(build().contractVersion).toBe(
@@ -187,5 +253,118 @@ export function runEngineConformanceChecks(
         });
       }
     });
-  });
+  }
+
+  function describeCalls(ready: () => Promise<Record<string, unknown>>): void {
+    describe('calls', () => {
+      const address = 'bcrt1qconformance0000000000000000000000000000';
+
+      if (opts.extensions.includes('maintenance')) {
+        it('drainTo without destroyAssets rejects with INVALID_PARAMS', async () => {
+          const engine = await ready();
+          expect(
+            codeOf(await rejectionOf(engine, 'drainTo', { address }))
+          ).toBe('INVALID_PARAMS');
+          expect(
+            codeOf(
+              await rejectionOf(engine, 'drainTo', {
+                address,
+                destroyAssets: false,
+              })
+            )
+          ).toBe('INVALID_PARAMS');
+        });
+      }
+
+      it('beginEnd.drainToBegin, when present, rejects without destroyAssets', async () => {
+        const engine = await ready();
+        const carrier = engine.beginEnd as Record<string, unknown> | undefined;
+        if (carrier === undefined) return;
+        expect(
+          codeOf(await rejectionOf(carrier, 'drainToBegin', { address }))
+        ).toBe('INVALID_PARAMS');
+      });
+
+      it('onchainSendBatch with no recipients rejects with INVALID_PARAMS', async () => {
+        const engine = await ready();
+        expect(
+          codeOf(
+            await rejectionOf(engine, 'onchainSendBatch', { recipients: [] })
+          )
+        ).toBe('INVALID_PARAMS');
+      });
+
+      it('refresh accepts assetId and filter', async () => {
+        const engine = await ready();
+        const result = (await (engine.refresh as AnyFn).call(engine, {
+          skipSync: true,
+          filter: [
+            { status: 'WaitingCounterparty', incoming: true },
+            { status: 'WaitingConfirmations', incoming: false },
+          ],
+        })) as Record<string, unknown>;
+        expect(typeof result?.transfers).toBe('object');
+      });
+
+      it('refresh rejects an unknown filter status with INVALID_PARAMS', async () => {
+        const engine = await ready();
+        expect(
+          codeOf(
+            await rejectionOf(engine, 'refresh', {
+              skipSync: true,
+              filter: [{ status: 'Settled', incoming: true }],
+            })
+          )
+        ).toBe('INVALID_PARAMS');
+      });
+
+      it('listAssets and getAssetBalance return RGB amounts as bigint', async () => {
+        const engine = await ready();
+        const listed = (await (engine.listAssets as AnyFn).call(
+          engine
+        )) as Record<string, Record<string, unknown>[] | undefined>;
+        const wrong: string[] = [];
+        for (const [schema, assets] of Object.entries(listed ?? {})) {
+          for (const asset of assets ?? []) {
+            const at = `${schema} ${String(asset.assetId)} `;
+            wrong.push(...nonBigintFields(asset, RGB_SUPPLY_FIELDS, at));
+            wrong.push(
+              ...nonBigintFields(
+                asset.balance as Record<string, unknown> | undefined,
+                RGB_BALANCE_FIELDS,
+                `${at}balance.`
+              )
+            );
+            const balance = (await (engine.getAssetBalance as AnyFn).call(
+              engine,
+              asset.assetId
+            )) as Record<string, unknown>;
+            wrong.push(
+              ...nonBigintFields(
+                balance,
+                RGB_BALANCE_FIELDS,
+                `${at}getAssetBalance.`
+              )
+            );
+          }
+        }
+        expect(wrong.join(', ')).toBe('');
+      });
+
+      it('getBtcBalance returns sats as number', async () => {
+        const engine = await ready();
+        const btc = (await (engine.getBtcBalance as AnyFn).call(engine, {
+          skipSync: true,
+        })) as Record<string, Record<string, unknown>>;
+        const wrong: string[] = [];
+        for (const keychain of ['vanilla', 'colored']) {
+          for (const f of ['settled', 'future', 'spendable']) {
+            if (typeof btc?.[keychain]?.[f] !== 'number')
+              wrong.push(`${keychain}.${f}`);
+          }
+        }
+        expect(wrong.join(', ')).toBe('');
+      });
+    });
+  }
 }

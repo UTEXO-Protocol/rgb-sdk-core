@@ -1,0 +1,102 @@
+/**
+ * Compile-time checks of the v2 engine contract, against the built
+ * declarations. Run by `npm run test:types` (part of `npm test`); a line that
+ * stops failing makes its `@ts-expect-error` an error.
+ */
+import type {
+  AmountInput,
+  AssetBalance,
+  AssetMetadata,
+  Balance,
+  BtcBalance,
+  BurnParams,
+  DrainToParams,
+  IBeginEndFlows,
+  InvoiceRequest,
+  IssueAssetIfaRequestModel,
+  OnchainSendBatchRequestModel,
+  RefreshOptions,
+  SatBalance,
+  SharedWalletApi,
+  SharedWalletContractVersion,
+  TransferAmount,
+  WalletAssignment,
+  WalletMaintenanceApi,
+} from '../../dist/index';
+
+// ── Amounts: bigint out, number | bigint | string in ─────────────────────────
+
+export const inputs: AmountInput[] = [1, 1n, '1'];
+export const balance: Balance = { settled: 1n, future: 1n, spendable: 1n };
+// @ts-expect-error RGB balances are bigint
+export const numberBalance: Balance = { settled: 1, future: 1, spendable: 1 };
+export const sats: SatBalance = { settled: 1, future: 1, spendable: 1 };
+export const btc: BtcBalance = { vanilla: sats, colored: sats };
+// @ts-expect-error BTC balances stay sats as number
+export const bigintSats: BtcBalance = { vanilla: balance, colored: balance };
+export const assetBalance: AssetBalance = { settled: 1n, offchainInbound: 0n };
+export const transfer: TransferAmount = { amount: 2n ** 64n - 1n };
+// @ts-expect-error amountBaseUnits is gone; amount is exact
+export const oldTransfer: TransferAmount = { amountBaseUnits: '1' };
+export const assignment: WalletAssignment = { type: 'Fungible', amount: 1n };
+export const supply: AssetMetadata['maxSupply'] = 1n;
+export const burn: BurnParams['amount'][] = [1, 1n, '1'];
+
+// ── C1 drain ─────────────────────────────────────────────────────────────────
+
+export const drain: DrainToParams = { address: 'a', destroyAssets: true };
+// @ts-expect-error consent is required
+export const noConsent: DrainToParams = { address: 'a' };
+// @ts-expect-error false is not consent
+export const refused: DrainToParams = { address: 'a', destroyAssets: false };
+export type DrainResult = ReturnType<WalletMaintenanceApi['drainTo']>;
+export const drainEnd: Parameters<IBeginEndFlows['drainToEnd']>[0] = {
+  signedPsbt: 'psbt',
+};
+
+// ── C3, C4, C5, C6 ───────────────────────────────────────────────────────────
+
+export const ifa: IssueAssetIfaRequestModel = {
+  ticker: 'T',
+  name: 'T',
+  precision: 0,
+  amounts: ['18446744073709551615'],
+  inflationAmounts: [],
+  rejectListUrl: null,
+  linkRight: true,
+  linkedFromContract: null,
+  skipContractChecks: false,
+};
+
+export const batch: OnchainSendBatchRequestModel = {
+  recipients: [
+    { invoice: 'rgb:a', amount: 1n },
+    { invoice: 'rgb:b', assetId: 'rgb:x', amount: '2' },
+  ],
+  feeRate: 2,
+  expirationTimestamp: 1_800_000_000,
+};
+export type BatchSend = SharedWalletApi['onchainSendBatch'];
+export type BatchBegin = IBeginEndFlows['onchainSendBatchBegin'];
+
+export const refresh: RefreshOptions = {
+  assetId: 'rgb:x',
+  filter: [{ status: 'WaitingConfirmations', incoming: false }],
+  skipSync: true,
+};
+export const badRefresh: RefreshOptions = {
+  // @ts-expect-error only WaitingCounterparty and WaitingConfirmations
+  filter: [{ status: 'Settled', incoming: true }],
+};
+
+export const invoice: InvoiceRequest = {
+  amount: '1',
+  expirationTimestamp: 1_800_000_000,
+  transportEndpoints: ['rpcs://proxy.example/json-rpc'],
+};
+
+// ── Contract version ─────────────────────────────────────────────────────────
+
+export const version: SharedWalletContractVersion = '2';
+// @ts-expect-error v1 engines are not v2 engines
+export const oldVersion: SharedWalletContractVersion = '1';
