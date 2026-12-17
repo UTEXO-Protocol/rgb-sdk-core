@@ -43,6 +43,7 @@ import type {
   IssueAssetIfaRequestModel,
   IssueAssetNiaRequestModel,
   OnchainReceiveResponse,
+  OnchainSendBatchRequestModel,
   OnchainSendRequestModel,
   OnchainSendResponse,
   SendBtcBeginRequestModel,
@@ -115,6 +116,17 @@ export interface EngineRgbAssetsApi {
 export interface EngineOnchainApi {
   onchainReceive(params: OnchainReceiveParams): Promise<OnchainReceiveResponse>;
   onchainSend(params: OnchainSendRequestModel): Promise<OnchainSendResponse>;
+  /**
+   * Pays several RGB invoices, of one or more assets, in one Bitcoin
+   * transaction (rgb-lib `send` with a recipient map); returns its txid and
+   * batch transfer index. Rejects with `INVALID_PARAMS` before any network
+   * call for an empty `recipients`, a recipient ID that appears twice, or an
+   * asset that cannot be told from the invoice and `assetId`; with
+   * `INVALID_AMOUNT` for an amount that is not a u64.
+   */
+  onchainSendBatch(
+    params: OnchainSendBatchRequestModel
+  ): Promise<OnchainSendResponse>;
 }
 
 export interface EngineHistoryApi {

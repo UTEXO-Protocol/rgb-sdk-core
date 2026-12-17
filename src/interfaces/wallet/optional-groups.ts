@@ -22,6 +22,7 @@ import type {
   CreateUtxosBeginRequestModel,
   CreateUtxosEndRequestModel,
   InflateAssetIfaRequestModel,
+  OnchainSendBatchRequestModel,
   InflateEndRequestModel,
   OperationResult,
   OnchainSendRequestModel,
@@ -56,6 +57,12 @@ export interface IBeginEndFlows {
   createUtxosEnd(params: CreateUtxosEndRequestModel): Promise<number>;
 
   onchainSendBegin(params: OnchainSendRequestModel): Promise<string>;
+  /**
+   * Begins a batch send (`onchainSendBatch`) and returns the unsigned PSBT.
+   * Finish it with `onchainSendEnd`: rgb-lib has one `sendEnd` for both.
+   */
+  onchainSendBatchBegin(params: OnchainSendBatchRequestModel): Promise<string>;
+  /** Ends `onchainSendBegin` and `onchainSendBatchBegin`. */
   onchainSendEnd(
     params: SendAssetEndRequestModel
   ): Promise<OnchainSendResponse>;

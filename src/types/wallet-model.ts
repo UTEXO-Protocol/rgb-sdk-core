@@ -558,3 +558,36 @@ export interface OnchainSendEndRequestModel {
 }
 
 export interface OnchainSendResponse extends SendResult {}
+
+/** One recipient of {@link OnchainSendBatchRequestModel}. */
+export interface OnchainSendBatchRecipient {
+  /** RGB invoice of the recipient. */
+  invoice: string;
+  /** Required when the invoice names no asset; must match it when it does. */
+  assetId?: string;
+  /** RGB base units; required when the invoice names no amount. */
+  amount?: AmountInput;
+  /** Required for a witness invoice: the BTC the recipient's output gets. */
+  witnessData?: WitnessData;
+}
+
+/**
+ * Several RGB transfers in one Bitcoin transaction (rgb-lib `send` with a
+ * recipient map). Recipients of the same asset go into one asset entry of the
+ * map; each recipient ID may appear only once.
+ */
+export interface OnchainSendBatchRequestModel {
+  /** At least one. */
+  recipients: OnchainSendBatchRecipient[];
+  donation?: boolean;
+  /** sat/vB. */
+  feeRate?: number;
+  minConfirmations?: number;
+  /**
+   * Absolute expiry of the transfers as a Unix timestamp in **seconds**
+   * (UTC); omit for the engine's default.
+   */
+  expirationTimestamp?: number;
+  /** Skip the wallet sync before building the transfer. */
+  skipSync?: boolean;
+}
