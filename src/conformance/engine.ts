@@ -116,7 +116,9 @@ export interface EngineConformanceOptions extends RunnerBindings {
    * for each listed asset, `getBtcBalance({ skipSync: true })`, `refresh()`
    * (also with the first listed asset as `assetId`) and `blindReceive()` for
    * the first listed NIA asset. Without it the call checks are skipped.
-   * Checks that need a listed asset are skipped when none is listed.
+   * Checks that need a listed asset are skipped when none is listed. List at
+   * least one IFA and one BFA with `ticker: null` (and NIA/UDA with a ticker),
+   * or the ticker check passes without checking anything.
    */
   createEngine?: () => Promise<Record<string, unknown>>;
 }
@@ -204,6 +206,10 @@ const NULLABLE_TICKER_SCHEMAS = ['ifa', 'bfa'] as const;
 const REQUIRED_TICKER_SCHEMAS = ['nia', 'uda'] as const;
 
 /**
+ * The ticker check means something only if the engine's fake runtime lists
+ * at least one IFA and one BFA with `ticker: null`, and NIA/UDA with a
+ * ticker: with empty lists it passes without checking anything.
+ *
  * Descriptions of the listed assets whose `ticker` breaks the schema's rule:
  * a non-empty string, or for IFA/BFA also `null`. A missing ticker or `''`
  * (a mapper that turned `null` into `undefined` or `''`) is wrong.

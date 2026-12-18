@@ -18,6 +18,8 @@ import type {
   AssetIfa,
   AssetBfa,
   AssetNIA,
+  AssetUDA,
+  IssueAssetNiaRequestModel,
   OnchainSendBatchRequestModel,
   OnchainSendBeginResult,
   RefreshOptions,
@@ -163,3 +165,17 @@ export const bfaTicker: AssetBfa['ticker'] = null;
 export const ifaUndefinedTicker: AssetIfa['ticker'] = undefined;
 // @ts-expect-error NIA keeps a required string ticker
 export const niaTicker: AssetNIA['ticker'] = null;
+// @ts-expect-error a listed BFA ticker is string | null, never undefined
+export const bfaUndefinedTicker: AssetBfa['ticker'] = undefined;
+// @ts-expect-error UDA keeps a required string ticker
+export const udaTicker: AssetUDA['ticker'] = null;
+// @ts-expect-error NIA issue still requires a ticker
+export const niaNoTicker: IssueAssetNiaRequestModel = {
+  name: 'N',
+  amounts: [1],
+  precision: 0,
+};
+// AssetMetadata keeps an optional ticker: absent, never null
+export const metadataTicker: AssetMetadata['ticker'] = undefined;
+// @ts-expect-error AssetMetadata.ticker is not nullable
+export const metadataNullTicker: AssetMetadata['ticker'] = null;

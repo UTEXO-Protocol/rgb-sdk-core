@@ -518,6 +518,8 @@ describe('runEngineConformanceChecks calls catch', () => {
       nia: [{ assetId: 'rgb:n', ticker: 'N', ...ticker.nia }],
       ifa: [{ assetId: 'rgb:i', ticker: null, ...ticker.ifa }],
       bfa: [{ assetId: 'rgb:b', ticker: 'B', ...ticker.bfa }],
+      uda: [{ assetId: 'rgb:u', ticker: 'U', ...ticker.uda }],
+      cfa: [{ assetId: 'rgb:c', ...ticker.cfa }],
     }),
   });
 
@@ -530,6 +532,15 @@ describe('runEngineConformanceChecks calls catch', () => {
 
   it('a null NIA ticker', async () => {
     expect(await run(listing({ nia: { ticker: null } }))).toEqual([
+      tickerCheck,
+    ]);
+  });
+
+  it('a null or missing UDA ticker', async () => {
+    expect(await run(listing({ uda: { ticker: null } }))).toEqual([
+      tickerCheck,
+    ]);
+    expect(await run(listing({ uda: { ticker: undefined } }))).toEqual([
       tickerCheck,
     ]);
   });

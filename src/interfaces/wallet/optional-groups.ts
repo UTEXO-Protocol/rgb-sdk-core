@@ -54,18 +54,23 @@ export interface IPsbtSigning {
  * core contract and work everywhere.
  *
  * A begin that is never ended keeps what it reserved:
- * - an RGB begin (`onchainSendBegin`, `onchainSendBatchBegin`) keeps its
- *   inputs and transfers until `failTransfers({ batchTransferIdx })` with the
- *   index the begin returned; `failTransfers` without an index fails only
- *   expired transfers;
+ * - an RGB begin (`onchainSendBegin`, `onchainSendBatchBegin`,
+ *   `inflateBegin`) keeps its inputs and transfers until
+ *   `failTransfers({ batchTransferIdx })`; `failTransfers` without an index
+ *   fails only expired transfers. The send begins return the index.
+ *   `inflateBegin` returns only the PSBT: find its index with
+ *   `getPsbtTxid(psbt)`, then the `listTransfers` entry with that `txid`;
  * - a BTC begin (`sendBtcBegin`, `createUtxosBegin`, `drainToBegin`) has no
  *   batch transfer: release it with `abortPendingVanillaTx(getPsbtTxid(psbt))`
  *   where the engine implements {@link IPendingVanillaTxs}.
  *
  * Every begin here reserves for real: none of them is a dry run. The end of
- * an RGB begin whose transfer was failed with `failTransfers` rejects and
- * broadcasts nothing (rgb-lib 0.3.0-beta.9 `UnknownTransfer`, or
- * `CannotEndTransfer` for a send no longer `Initiated`).
+ * an RGB begin whose transfer was failed with `failTransfers`, or is no
+ * longer `Initiated` for another reason, rejects and broadcasts nothing
+ * (rgb-lib 0.3.0-beta.9 `CannotEndTransfer`, for send and inflate alike). A
+ * PSBT whose transfer the wallet does not know, e.g. after
+ * `deleteTransfers`, is refused with rgb-lib `UnknownTransfer`. Engines may
+ * report both with their own code.
  */
 export interface IBeginEndFlows {
   createUtxosBegin(params: CreateUtxosBeginRequestModel): Promise<string>;

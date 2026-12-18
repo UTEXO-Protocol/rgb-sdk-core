@@ -125,8 +125,9 @@ export interface IssueAssetNiaRequestModel {
 export interface IssueAssetIfaRequestModel {
   /**
    * Optional (rgb-lib 0.3.0-beta.9). Omit it or pass `null` to issue without
-   * a ticker. A given ticker has 1 to 16 Unicode characters, any case;
-   * otherwise the call rejects with `INVALID_PARAMS` (rgb-lib `InvalidTicker`).
+   * a ticker. A given ticker has 1 to 16 Unicode code points
+   * (`[...ticker].length`, not `ticker.length`), any case; otherwise the call
+   * rejects with `INVALID_PARAMS` (rgb-lib `InvalidTicker`).
    */
   ticker?: string | null;
   name: string;
@@ -423,7 +424,11 @@ export interface AssetNIA {
 
 export interface AssetIfa {
   assetId: string;
-  /** `null` when the asset was issued without a ticker (rgb-lib 0.3.0-beta.9). */
+  /**
+   * `null` when the asset was issued without a ticker (rgb-lib 0.3.0-beta.9).
+   * The same asset has no `ticker` in `AssetMetadata`: lists give `null`,
+   * metadata leaves the field out.
+   */
   ticker: string | null;
   name: string;
   details?: string;

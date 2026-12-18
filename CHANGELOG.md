@@ -3,24 +3,52 @@
 ## 1.0.0-beta.14 (unreleased)
 
 Aligned with rgb-lib 0.3.0-beta.9 (`@utexo/rgb-lib-wasm` 1.0.0-beta.9,
-rgb-lib-kotlin/swift 0.3.0-beta.9). The engine contract stays version `2`.
+rgb-lib-kotlin/swift 0.3.0-beta.9). The engine contract stays version `2`,
+so `assertEngineContract` and `UTEXOWallet` do not tell an engine on rgb-lib
+beta.8 from one on beta.9: pair the releases as below.
+
+### Release order
+
+1. Core `1.0.0-beta.14`.
+2. The engines (`@utexo/rgb-sdk-web`, `@utexo/rgb-sdk-rn`) on rgb-lib
+   0.3.0-beta.9. Each should:
+   - pin the rgb-lib build exactly (a floating range moves wallets to beta.9,
+     and its IFA/BFA data change, without the app choosing it);
+   - map a `null` IFA/BFA ticker to `null` (not `undefined`, not `''`);
+   - accept `issueAssetIfa` (and its own BFA issue) without a ticker;
+   - list an IFA and a BFA with `ticker: null` in the fake runtime it runs
+     `runEngineConformanceChecks` on, so the new ticker check runs;
+   - take core with a peer range that starts at `^1.0.0-beta.14`.
+3. The facade (`@utexo/rgb-sdk`): it reads the ticker into types that have
+   `ticker?: string` (WebRGB), so `null` has to be mapped there, or it does
+   not compile against this core.
 
 ### Migration
 
-- **IFA and BFA assets from rgb-lib 0.3.0-beta.8 are not readable on
+- **IFA and BFA assets from rgb-lib 0.3.0-beta.8 cannot be used on
   0.3.0-beta.9.** RGB 0.11.2-rc.4 gives IFA and BFA new schema ids, and a
-  wallet knows one schema id per asset type, so an IFA or BFA asset issued or
-  received on beta.8 is not recognized after the upgrade: loading or
-  refreshing it fails (rgb-lib `UnknownRgbSchema`). There is no migration.
+  wallet knows one schema id per asset type. There is no migration. After the
+  upgrade, such an asset:
+  - is still listed by `listAssets()` with its balance, and
+    `getAssetMetadata()` still answers: both read the wallet's database;
+  - cannot be received: an incoming IFA/BFA transfer from a beta.8 wallet,
+    or to a beta.8 wallet from a beta.9 wallet, fails (rgb-lib
+    `UnknownRgbSchema`). `refresh()` does not reject; it reports the error as
+    that transfer's `failure`;
+  - may also fail to send, inflate or burn; this is not verified yet.
+
   Before you upgrade a wallet that holds IFA or BFA, send those assets to a
   wallet that stays on beta.8, and finish or fail their pending transfers.
-  NIA, CFA and UDA are not affected.
+  Upgrade the wallets that exchange IFA/BFA together. NIA, CFA and UDA are
+  not affected.
 - **A listed IFA or BFA ticker can be `null`.** Handle `null` wherever you
   show, compare or index by `AssetIfa.ticker` or `AssetBfa.ticker`
   (`asset.ticker ?? asset.name`, `(asset.ticker ?? '').toLowerCase()`).
+  `AssetMetadata.ticker` stays optional: for the same asset it is absent.
 - **`issueAssetIfa` takes no ticker if you want none.** Omit `ticker` or pass
-  `null`. A given ticker has 1 to 16 Unicode characters and is no longer
-  upper case only; otherwise it rejects with `INVALID_PARAMS`.
+  `null`. A given ticker has 1 to 16 Unicode code points
+  (`[...ticker].length`, not `ticker.length`) and is no longer upper case
+  only; otherwise it rejects with `INVALID_PARAMS`.
 
 ### Changed (breaking)
 
@@ -30,7 +58,9 @@ rgb-lib-kotlin/swift 0.3.0-beta.9). The engine contract stays version `2`.
   `createEngine`) checks the tickers `listAssets()` returns: a non-empty
   string for NIA and UDA, a non-empty string or `null` for IFA and BFA. An
   engine that maps a `null` ticker to `undefined` or `''`, or a fake runtime
-  that lists NIA/UDA/IFA/BFA assets without a ticker, now fails it.
+  that lists NIA/UDA/IFA/BFA assets without a ticker, now fails it. The check
+  means something only if the fake lists an IFA and a BFA with
+  `ticker: null`.
 
 ### Unchanged
 
@@ -43,9 +73,10 @@ rgb-lib-kotlin/swift 0.3.0-beta.9). The engine contract stays version `2`.
 
 - `IBeginEndFlows`: every begin reserves for real (none is a dry run); the
   end of an RGB begin whose transfer was failed with `failTransfers` rejects
-  and broadcasts nothing.
+  and broadcasts nothing. `inflateBegin` is listed among the RGB begins, with
+  how to find its batch transfer index.
 
-## 1.0.0-beta.13 (unreleased)
+## 1.0.0-beta.13 (2026-12-17)
 
 Engine contract **version 2** (`SharedWalletContractVersion = '2'`), aligned
 with rgb-lib 0.3.0-beta.8. A v1 engine is not a v2 engine:
