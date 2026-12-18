@@ -7,9 +7,9 @@ contract stays version `2`.
 
 ### Migration
 
-- **A listed IFA or BFA ticker can be `null`.** Handle `null` wherever you
-  show, compare or index by `AssetIfa.ticker` or `AssetBfa.ticker`
-  (`asset.ticker ?? asset.name`, `(asset.ticker ?? '').toLowerCase()`).
+- **A listed IFA or BFA ticker can be `null`**, as in rgb-lib: the SDK
+  returns it as it is. Check `AssetIfa.ticker` and `AssetBfa.ticker` for
+  `null` before you call string methods on them.
   `AssetMetadata.ticker` stays optional: for the same asset it is absent.
 - **`issueAssetIfa` takes no ticker if you want none.** Omit `ticker` or pass
   `null`. A given ticker has 1 to 16 Unicode code points
