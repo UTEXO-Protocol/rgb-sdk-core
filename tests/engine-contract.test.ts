@@ -286,6 +286,7 @@ function readyEngine(): Record<string, unknown> {
       nia: [
         {
           assetId: 'rgb:nia',
+          ticker: 'NIA',
           issuedSupply: 2n ** 64n - 1n,
           balance: { settled: 1n, future: 1n, spendable: 1n },
         },
@@ -293,6 +294,7 @@ function readyEngine(): Record<string, unknown> {
       ifa: [
         {
           assetId: 'rgb:ifa',
+          ticker: 'ifa ünicode',
           initialSupply: 1n,
           maxSupply: 2n,
           knownCirculatingSupply: 1n,
@@ -301,7 +303,13 @@ function readyEngine(): Record<string, unknown> {
       ],
       cfa: [],
       uda: [],
-      bfa: [],
+      bfa: [
+        {
+          assetId: 'rgb:bfa',
+          ticker: null,
+          balance: { settled: 0n, future: 0n, spendable: 0n },
+        },
+      ],
     }),
     getAssetBalance: async () => ({
       settled: 1n,
@@ -489,13 +497,58 @@ describe('runEngineConformanceChecks calls catch', () => {
         getAssetBalance: async () => ({ settled: 1, future: 1n }),
         listAssets: async () => ({
           nia: [
-            { assetId: 'rgb:n', issuedSupply: 5, balance: { settled: 1n } },
+            {
+              assetId: 'rgb:n',
+              ticker: 'N',
+              issuedSupply: 5,
+              balance: { settled: 1n },
+            },
           ],
         }),
       })
     ).toEqual([
       'bad — engine contract › calls › listAssets and getAssetBalance return RGB amounts as bigint',
     ]);
+  });
+
+  const tickerCheck =
+    'bad — engine contract › calls › listAssets gives IFA/BFA a string or null ticker, NIA/UDA a string';
+  const listing = (ticker: Record<string, unknown>) => ({
+    listAssets: async () => ({
+      nia: [{ assetId: 'rgb:n', ticker: 'N', ...ticker.nia }],
+      ifa: [{ assetId: 'rgb:i', ticker: null, ...ticker.ifa }],
+      bfa: [{ assetId: 'rgb:b', ticker: 'B', ...ticker.bfa }],
+      uda: [{ assetId: 'rgb:u', ticker: 'U', ...ticker.uda }],
+      cfa: [{ assetId: 'rgb:c', ...ticker.cfa }],
+    }),
+  });
+
+  it('a null IFA/BFA ticker mapped to undefined or an empty string', async () => {
+    expect(await run(listing({ ifa: { ticker: undefined } }))).toEqual([
+      tickerCheck,
+    ]);
+    expect(await run(listing({ bfa: { ticker: '' } }))).toEqual([tickerCheck]);
+  });
+
+  it('a null NIA ticker', async () => {
+    expect(await run(listing({ nia: { ticker: null } }))).toEqual([
+      tickerCheck,
+    ]);
+  });
+
+  it('a null or missing UDA ticker', async () => {
+    expect(await run(listing({ uda: { ticker: null } }))).toEqual([
+      tickerCheck,
+    ]);
+    expect(await run(listing({ uda: { ticker: undefined } }))).toEqual([
+      tickerCheck,
+    ]);
+  });
+
+  it('a null IFA and BFA ticker passes', async () => {
+    expect(
+      await run(listing({ ifa: { ticker: null }, bfa: { ticker: null } }))
+    ).toEqual([]);
   });
 
   it('sats returned as bigint', async () => {

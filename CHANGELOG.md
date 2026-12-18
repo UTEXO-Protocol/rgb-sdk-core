@@ -1,6 +1,47 @@
 # Changelog
 
-## 1.0.0-beta.13 (unreleased)
+## 1.0.0-beta.14 (unreleased)
+
+IFA and BFA tickers are optional, as in rgb-lib 0.3.0-beta.9. The engine
+contract stays version `2`.
+
+### Migration
+
+- **A listed IFA or BFA ticker can be `null`.** Handle `null` wherever you
+  show, compare or index by `AssetIfa.ticker` or `AssetBfa.ticker`
+  (`asset.ticker ?? asset.name`, `(asset.ticker ?? '').toLowerCase()`).
+  `AssetMetadata.ticker` stays optional: for the same asset it is absent.
+- **`issueAssetIfa` takes no ticker if you want none.** Omit `ticker` or pass
+  `null`. A given ticker has 1 to 16 Unicode code points
+  (`[...ticker].length`, not `ticker.length`), in any case; otherwise it
+  rejects with `INVALID_PARAMS`.
+
+### Changed (breaking)
+
+- `AssetIfa.ticker` and `AssetBfa.ticker`: `string` → `string | null`.
+- `IssueAssetIfaRequestModel.ticker`: `string` → optional `string | null`.
+- The engine conformance suite (`runEngineConformanceChecks`, with
+  `createEngine`) checks the tickers `listAssets()` returns: a non-empty
+  string for NIA and UDA, a non-empty string or `null` for IFA and BFA. An
+  engine that maps a `null` ticker to `undefined` or `''`, or a fake runtime
+  that lists NIA/UDA/IFA/BFA assets without a ticker, now fails it. The check
+  means something only if the fake lists an IFA and a BFA with
+  `ticker: null`.
+
+### Unchanged
+
+- NIA and UDA tickers, and `AssetMetadata.ticker` (absent for CFA and for
+  IFA/BFA without a ticker).
+- No new shared error codes: an invalid ticker is `INVALID_PARAMS`.
+
+### Documentation
+
+- `IBeginEndFlows`: every begin reserves for real (none is a dry run); the
+  end of an RGB begin whose transfer was failed with `failTransfers` rejects
+  and broadcasts nothing. `inflateBegin` is listed among the RGB begins, with
+  how to find its batch transfer index.
+
+## 1.0.0-beta.13 (2026-12-17)
 
 Engine contract **version 2** (`SharedWalletContractVersion = '2'`), aligned
 with rgb-lib 0.3.0-beta.8. A v1 engine is not a v2 engine:
