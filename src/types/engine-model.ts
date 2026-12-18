@@ -157,7 +157,8 @@ export type OnchainReceiveParams = OnchainReceiveRequestModel & {
 /** BFA asset as listed by the engine. */
 export interface AssetBfa {
   assetId: string;
-  ticker: string;
+  /** `null` when the asset was issued without a ticker (rgb-lib 0.3.0-beta.9). */
+  ticker: string | null;
   name: string;
   details?: string;
   precision: number;
@@ -297,6 +298,7 @@ export interface AssetMetadata {
   assetSchema: AssetSchemaName;
   name: string;
   precision: number;
+  /** Absent for CFA, and for IFA/BFA issued without a ticker. */
   ticker?: string;
   details?: string;
   /** **Unix seconds**. */

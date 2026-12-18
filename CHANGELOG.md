@@ -1,5 +1,50 @@
 # Changelog
 
+## 1.0.0-beta.14 (unreleased)
+
+Aligned with rgb-lib 0.3.0-beta.9 (`@utexo/rgb-lib-wasm` 1.0.0-beta.9,
+rgb-lib-kotlin/swift 0.3.0-beta.9). The engine contract stays version `2`.
+
+### Migration
+
+- **IFA and BFA assets from rgb-lib 0.3.0-beta.8 are not readable on
+  0.3.0-beta.9.** RGB 0.11.2-rc.4 gives IFA and BFA new schema ids, and a
+  wallet knows one schema id per asset type, so an IFA or BFA asset issued or
+  received on beta.8 is not recognized after the upgrade: loading or
+  refreshing it fails (rgb-lib `UnknownRgbSchema`). There is no migration.
+  Before you upgrade a wallet that holds IFA or BFA, send those assets to a
+  wallet that stays on beta.8, and finish or fail their pending transfers.
+  NIA, CFA and UDA are not affected.
+- **A listed IFA or BFA ticker can be `null`.** Handle `null` wherever you
+  show, compare or index by `AssetIfa.ticker` or `AssetBfa.ticker`
+  (`asset.ticker ?? asset.name`, `(asset.ticker ?? '').toLowerCase()`).
+- **`issueAssetIfa` takes no ticker if you want none.** Omit `ticker` or pass
+  `null`. A given ticker has 1 to 16 Unicode characters and is no longer
+  upper case only; otherwise it rejects with `INVALID_PARAMS`.
+
+### Changed (breaking)
+
+- `AssetIfa.ticker` and `AssetBfa.ticker`: `string` → `string | null`.
+- `IssueAssetIfaRequestModel.ticker`: `string` → optional `string | null`.
+- The engine conformance suite (`runEngineConformanceChecks`, with
+  `createEngine`) checks the tickers `listAssets()` returns: a non-empty
+  string for NIA and UDA, a non-empty string or `null` for IFA and BFA. An
+  engine that maps a `null` ticker to `undefined` or `''`, or a fake runtime
+  that lists NIA/UDA/IFA/BFA assets without a ticker, now fails it.
+
+### Unchanged
+
+- NIA and UDA tickers, and `AssetMetadata.ticker` (absent for CFA and for
+  IFA/BFA without a ticker).
+- No new shared engine error codes: an invalid ticker is `INVALID_PARAMS`;
+  other new rgb-lib errors keep the engine's own codes.
+
+### Documentation
+
+- `IBeginEndFlows`: every begin reserves for real (none is a dry run); the
+  end of an RGB begin whose transfer was failed with `failTransfers` rejects
+  and broadcasts nothing.
+
 ## 1.0.0-beta.13 (unreleased)
 
 Engine contract **version 2** (`SharedWalletContractVersion = '2'`), aligned

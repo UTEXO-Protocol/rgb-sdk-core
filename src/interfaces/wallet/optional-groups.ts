@@ -61,6 +61,11 @@ export interface IPsbtSigning {
  * - a BTC begin (`sendBtcBegin`, `createUtxosBegin`, `drainToBegin`) has no
  *   batch transfer: release it with `abortPendingVanillaTx(getPsbtTxid(psbt))`
  *   where the engine implements {@link IPendingVanillaTxs}.
+ *
+ * Every begin here reserves for real: none of them is a dry run. The end of
+ * an RGB begin whose transfer was failed with `failTransfers` rejects and
+ * broadcasts nothing (rgb-lib 0.3.0-beta.9 `UnknownTransfer`, or
+ * `CannotEndTransfer` for a send no longer `Initiated`).
  */
 export interface IBeginEndFlows {
   createUtxosBegin(params: CreateUtxosBeginRequestModel): Promise<string>;

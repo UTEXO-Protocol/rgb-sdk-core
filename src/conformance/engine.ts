@@ -195,6 +195,45 @@ function nonBigintFields(
     .map((f) => `${prefix}${f}: ${typeof record[f]}`);
 }
 
+/**
+ * `listAssets()` lists whose tickers may be `null` (rgb-lib 0.3.0-beta.9:
+ * IFA and BFA may be issued without one), and lists whose tickers are always
+ * a string. CFA has no ticker.
+ */
+const NULLABLE_TICKER_SCHEMAS = ['ifa', 'bfa'] as const;
+const REQUIRED_TICKER_SCHEMAS = ['nia', 'uda'] as const;
+
+/**
+ * Descriptions of the listed assets whose `ticker` breaks the schema's rule:
+ * a non-empty string, or for IFA/BFA also `null`. A missing ticker or `''`
+ * (a mapper that turned `null` into `undefined` or `''`) is wrong.
+ */
+function wrongTickers(
+  listed: Record<string, Record<string, unknown>[] | undefined> | undefined
+): string[] {
+  const wrong: string[] = [];
+  for (const [schema, assets] of Object.entries(listed ?? {})) {
+    const nullable = (NULLABLE_TICKER_SCHEMAS as readonly string[]).includes(
+      schema
+    );
+    if (
+      !nullable &&
+      !(REQUIRED_TICKER_SCHEMAS as readonly string[]).includes(schema)
+    )
+      continue;
+    for (const asset of assets ?? []) {
+      const t = asset.ticker;
+      const ok =
+        (typeof t === 'string' && t !== '') || (nullable && t === null);
+      if (!ok)
+        wrong.push(
+          `${schema} ${String(asset.assetId)} ticker: ${t === null ? 'null' : t === '' ? "''" : typeof t}`
+        );
+    }
+  }
+  return wrong;
+}
+
 export function runEngineConformanceChecks(
   opts: EngineConformanceOptions
 ): void {
@@ -413,6 +452,14 @@ export function runEngineConformanceChecks(
           }
         }
         expect(wrong.join(', ')).toBe('');
+      });
+
+      it('listAssets gives IFA/BFA a string or null ticker, NIA/UDA a string', async () => {
+        const engine = await ready();
+        const listed = (await (engine.listAssets as AnyFn).call(
+          engine
+        )) as Record<string, Record<string, unknown>[] | undefined>;
+        expect(wrongTickers(listed).join(', ')).toBe('');
       });
 
       it('getBtcBalance returns sats as number', async () => {
