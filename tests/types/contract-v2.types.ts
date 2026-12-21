@@ -223,3 +223,6 @@ export const sendEntropy: import('../../dist/index').SendResult['entropy'] = 1n;
 export const sendEntropyText: import('../../dist/index').SendResult['entropy'] =
   '1';
 export const inflateIdx: import('../../dist/index').InflateResult['batchTransferIdx'] = 1;
+// An end result may lack the entropy (repeated end after a lost response).
+export const endEntropy: import('../../dist/index').OperationEndResult['entropy'] =
+  undefined;

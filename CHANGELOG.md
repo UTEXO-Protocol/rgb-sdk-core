@@ -38,6 +38,10 @@ contract stays version `2`.
   `SendResult` (and `OnchainSendResponse`), `OperationResult`, `InflateResult`
   and `BurnResult` (was an optional `string`). `InflateResult.batchTransferIdx`
   is always present.
+- `onchainSendEnd` and `inflateEnd` return the new `OperationEndResult`:
+  `txid`, `batchTransferIdx` and an optional `entropy`, absent when an end is
+  repeated after a lost response (the result then comes from the wallet's
+  transfers, which do not keep it).
 - Added: `AssetSchema.Bfa`. `WalletInvoiceData.assetSchema` is an
   `AssetSchema`.
 - `WitnessData.blinding` and a batch recipient's `witnessData.blinding` take

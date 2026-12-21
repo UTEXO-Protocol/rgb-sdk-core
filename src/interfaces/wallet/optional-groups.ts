@@ -25,9 +25,8 @@ import type {
   OnchainSendBatchRequestModel,
   OnchainSendBeginResult,
   InflateEndRequestModel,
-  OperationResult,
+  OperationEndResult,
   OnchainSendRequestModel,
-  OnchainSendResponse,
   PendingVanillaTx,
   SendAssetEndRequestModel,
   SendBtcBeginRequestModel,
@@ -89,15 +88,13 @@ export interface IBeginEndFlows {
     params: OnchainSendBatchRequestModel
   ): Promise<OnchainSendBeginResult>;
   /** Ends `onchainSendBegin` and `onchainSendBatchBegin`. */
-  onchainSendEnd(
-    params: SendAssetEndRequestModel
-  ): Promise<OnchainSendResponse>;
+  onchainSendEnd(params: SendAssetEndRequestModel): Promise<OperationEndResult>;
 
   sendBtcBegin(params: SendBtcBeginRequestModel): Promise<string>;
   sendBtcEnd(params: SendBtcEndRequestModel): Promise<string>;
 
   inflateBegin(params: InflateAssetIfaRequestModel): Promise<string>;
-  inflateEnd(params: InflateEndRequestModel): Promise<OperationResult>;
+  inflateEnd(params: InflateEndRequestModel): Promise<OperationEndResult>;
 
   /**
    * Begins a drain (`drainTo`) and returns the unsigned PSBT that spends

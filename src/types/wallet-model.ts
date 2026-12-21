@@ -613,6 +613,18 @@ export interface OnchainSendEndRequestModel {
 export interface OnchainSendResponse extends SendResult {}
 
 /**
+ * Result of an end step (`onchainSendEnd`, `inflateEnd`). `entropy` is absent
+ * when the end is repeated after a lost response: the engine then rebuilds the
+ * result from the wallet's transfers, which do not keep the entropy.
+ */
+export interface OperationEndResult {
+  txid: string;
+  batchTransferIdx: number;
+  /** rgb-lib's entropy for the transfer's seal blindings (u64). */
+  entropy?: bigint;
+}
+
+/**
  * What `beginEnd.onchainSendBegin` and `onchainSendBatchBegin` return
  * (rgb-lib `SendBeginResult`). The begin reserves the inputs and records the
  * transfers under `batchTransferIdx`: to abandon it without broadcasting,
