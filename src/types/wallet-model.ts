@@ -71,7 +71,8 @@ export type AmountInput = number | bigint | string;
 
 export interface WitnessData {
   amountSat: number;
-  blinding?: number;
+  /** u64: pass a `bigint` or a decimal string above 2^53. */
+  blinding?: AmountInput;
 }
 
 /** amount is optional — omit to receive any amount */
@@ -107,7 +108,8 @@ export interface Recipient {
 
 export type BatchRecipient = {
   recipientId: string;
-  witnessData?: { amountSat: string; blinding?: number | null } | null;
+  /** `blinding` is u64: pass a `bigint` or a decimal string above 2^53. */
+  witnessData?: { amountSat: string; blinding?: AmountInput | null } | null;
   assignment: { Fungible: AmountInput };
   transportEndpoints: string[];
 };
@@ -123,7 +125,13 @@ export interface IssueAssetNiaRequestModel {
 }
 
 export interface IssueAssetIfaRequestModel {
-  ticker: string;
+  /**
+   * Optional (rgb-lib 0.3.0-beta.9). Omit it or pass `null` to issue without
+   * a ticker. A given ticker has 1 to 16 Unicode code points
+   * (`[...ticker].length`, not `ticker.length`), any case; otherwise the call
+   * rejects with `INVALID_PARAMS` (rgb-lib `InvalidTicker`).
+   */
+  ticker?: string | null;
   name: string;
   precision: number;
   /** Base units per allocation; the total must be at most u64::MAX. */
@@ -163,11 +171,15 @@ export interface SendAssetEndRequestModel {
 export interface SendResult {
   txid: string;
   batchTransferIdx: number;
+  /** rgb-lib's entropy for the transfer's seal blindings (u64). */
+  entropy: bigint;
 }
 
 export interface OperationResult {
   txid: string;
   batchTransferIdx: number;
+  /** rgb-lib's entropy for the transfer's seal blindings (u64). */
+  entropy: bigint;
 }
 
 export interface CreateUtxosBeginRequestModel {
@@ -260,11 +272,13 @@ export type Outpoint = {
   vout: number;
 };
 
+/** rgb-lib `Assignment` variants. */
 export type AssignmentType =
   | 'Fungible'
   | 'NonFungible'
   | 'InflationRight'
-  | 'ReplaceRight'
+  | 'LinkRight'
+  | 'MintRight'
   | 'Any';
 
 export type Assignment = {
@@ -363,8 +377,16 @@ export interface BtcBalance {
 export interface InvoiceReceiveData {
   invoice: string;
   recipientId: string;
-  expirationTimestamp: number | null;
+  /** Unix seconds; rgb-lib always sets one. */
+  expirationTimestamp: number;
   batchTransferIdx: number;
+  /** The invoice's public key (rgb-lib `ReceiveData.publicKey`). */
+  publicKey: string;
+  /**
+   * A witness receive's address, which a later witness receive can reuse;
+   * absent for a blind receive.
+   */
+  address?: string;
 }
 
 export interface InvoiceData {
@@ -394,11 +416,14 @@ export enum AssetSchema {
   /** Core already models IFA (`AssetIfa`, `IssueAssetIfaRequestModel`,
    *  `ListAssets.ifa`); the enum was the one place it was missing. */
   Ifa = 'Ifa',
+  Bfa = 'Bfa',
 }
 
+/** rgb-lib `Media`: every field is always present. */
 export interface Media {
-  filePath?: string;
-  mime?: string;
+  filePath: string;
+  digest: string;
+  mime: string;
 }
 
 export interface AssetNIA {
@@ -418,7 +443,11 @@ export interface AssetNIA {
 
 export interface AssetIfa {
   assetId: string;
-  ticker: string;
+  /**
+   * `null` when the asset was issued without a ticker (rgb-lib 0.3.0-beta.9),
+   * as `AssetMetadata.ticker` for the same asset.
+   */
+  ticker: string | null;
   name: string;
   details?: string;
   precision: number;
@@ -582,6 +611,18 @@ export interface OnchainSendEndRequestModel {
 }
 
 export interface OnchainSendResponse extends SendResult {}
+
+/**
+ * Result of an end step (`onchainSendEnd`, `inflateEnd`). `entropy` is absent
+ * when the end is repeated after a lost response: the engine then rebuilds the
+ * result from the wallet's transfers, which do not keep the entropy.
+ */
+export interface OperationEndResult {
+  txid: string;
+  batchTransferIdx: number;
+  /** rgb-lib's entropy for the transfer's seal blindings (u64). */
+  entropy?: bigint;
+}
 
 /**
  * What `beginEnd.onchainSendBegin` and `onchainSendBatchBegin` return

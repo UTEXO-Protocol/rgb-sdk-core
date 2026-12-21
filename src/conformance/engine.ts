@@ -116,7 +116,9 @@ export interface EngineConformanceOptions extends RunnerBindings {
    * for each listed asset, `getBtcBalance({ skipSync: true })`, `refresh()`
    * (also with the first listed asset as `assetId`) and `blindReceive()` for
    * the first listed NIA asset. Without it the call checks are skipped.
-   * Checks that need a listed asset are skipped when none is listed.
+   * Checks that need a listed asset are skipped when none is listed. List at
+   * least one IFA and one BFA with `ticker: null` (and NIA/UDA with a ticker),
+   * or the ticker check passes without checking anything.
    */
   createEngine?: () => Promise<Record<string, unknown>>;
 }
@@ -193,6 +195,49 @@ function nonBigintFields(
   return fields
     .filter((f) => record[f] !== undefined && typeof record[f] !== 'bigint')
     .map((f) => `${prefix}${f}: ${typeof record[f]}`);
+}
+
+/**
+ * `listAssets()` lists whose tickers may be `null` (rgb-lib 0.3.0-beta.9:
+ * IFA and BFA may be issued without one), and lists whose tickers are always
+ * a string. CFA has no ticker.
+ */
+const NULLABLE_TICKER_SCHEMAS = ['ifa', 'bfa'] as const;
+const REQUIRED_TICKER_SCHEMAS = ['nia', 'uda'] as const;
+
+/**
+ * The ticker check means something only if the engine's fake runtime lists
+ * at least one IFA and one BFA with `ticker: null`, and NIA/UDA with a
+ * ticker: with empty lists it passes without checking anything.
+ *
+ * Descriptions of the listed assets whose `ticker` breaks the schema's rule:
+ * a non-empty string, or for IFA/BFA also `null`. A missing ticker or `''`
+ * (a mapper that turned `null` into `undefined` or `''`) is wrong.
+ */
+function wrongTickers(
+  listed: Record<string, Record<string, unknown>[] | undefined> | undefined
+): string[] {
+  const wrong: string[] = [];
+  for (const [schema, assets] of Object.entries(listed ?? {})) {
+    const nullable = (NULLABLE_TICKER_SCHEMAS as readonly string[]).includes(
+      schema
+    );
+    if (
+      !nullable &&
+      !(REQUIRED_TICKER_SCHEMAS as readonly string[]).includes(schema)
+    )
+      continue;
+    for (const asset of assets ?? []) {
+      const t = asset.ticker;
+      const ok =
+        (typeof t === 'string' && t !== '') || (nullable && t === null);
+      if (!ok)
+        wrong.push(
+          `${schema} ${String(asset.assetId)} ticker: ${t === null ? 'null' : t === '' ? "''" : typeof t}`
+        );
+    }
+  }
+  return wrong;
 }
 
 export function runEngineConformanceChecks(
@@ -413,6 +458,14 @@ export function runEngineConformanceChecks(
           }
         }
         expect(wrong.join(', ')).toBe('');
+      });
+
+      it('listAssets gives IFA/BFA a string or null ticker, NIA/UDA a string', async () => {
+        const engine = await ready();
+        const listed = (await (engine.listAssets as AnyFn).call(
+          engine
+        )) as Record<string, Record<string, unknown>[] | undefined>;
+        expect(wrongTickers(listed).join(', ')).toBe('');
       });
 
       it('getBtcBalance returns sats as number', async () => {

@@ -25,6 +25,7 @@ import type {
   InvoiceData,
   InvoiceRequest,
   ListAssets,
+  Media,
   OnchainReceiveRequestModel,
   Outpoint,
   Transfer,
@@ -93,7 +94,7 @@ export interface TransferAmount {
 }
 
 export interface WalletAssignment {
-  type: AssignmentType | 'MintRight' | 'LinkRight';
+  type: AssignmentType;
   /** Base units (u64), exact; for `Fungible` and `InflationRight`. */
   amount?: bigint;
 }
@@ -128,7 +129,7 @@ export type WalletInvoiceData = Omit<
   'assignment' | 'assetSchema'
 > & {
   assignment: WalletAssignment;
-  assetSchema?: AssetSchema | 'Bfa';
+  assetSchema?: AssetSchema;
   publicKey?: string;
   encryption?: 'Required' | 'Optional' | 'Unsupported';
   unknownQueryParams?: Readonly<Record<string, string>>;
@@ -157,18 +158,22 @@ export type OnchainReceiveParams = OnchainReceiveRequestModel & {
 /** BFA asset as listed by the engine. */
 export interface AssetBfa {
   assetId: string;
-  ticker: string;
+  /**
+   * `null` when the asset was issued without a ticker (rgb-lib 0.3.0-beta.9),
+   * as `AssetMetadata.ticker` for the same asset.
+   */
+  ticker: string | null;
   name: string;
   details?: string;
   precision: number;
   /** Supply issued at creation, in base units, when the engine reports it (current rgb-lib does not). */
   initialSupply?: bigint;
-  /** Supply known to circulate, in base units, as read from the bridge contract, when the engine reports it. */
-  knownCirculatingSupply?: bigint;
+  /** Supply known to circulate, in base units, as read from the bridge contract; 0 until the wallet reads it. */
+  knownCirculatingSupply: bigint;
   timestamp: number;
   addedAt: number;
   balance: Balance & { offchainOutbound?: bigint; offchainInbound?: bigint };
-  media?: { filePath: string; digest: string; mime: string };
+  media?: Media;
   rejectListUrl?: string;
 }
 
@@ -236,8 +241,8 @@ export interface BurnParams {
 export interface BurnResult {
   txid: string;
   batchTransferIdx: number;
-  /** Exact native entropy when supplied by the backend. */
-  entropy?: string;
+  /** rgb-lib's entropy for the transfer's seal blindings (u64). */
+  entropy: bigint;
 }
 
 // ── Transfer refresh ─────────────────────────────────────────────────────────
@@ -297,7 +302,11 @@ export interface AssetMetadata {
   assetSchema: AssetSchemaName;
   name: string;
   precision: number;
-  ticker?: string;
+  /**
+   * `null` for CFA, and for IFA/BFA issued without a ticker, as in rgb-lib.
+   * Always present.
+   */
+  ticker: string | null;
   details?: string;
   /** **Unix seconds**. */
   timestamp: number;

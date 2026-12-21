@@ -5,6 +5,11 @@
  */
 import type {
   AddressReuseOptions,
+  AssetSchema,
+  AssignmentType,
+  InvoiceReceiveData,
+  Media,
+  WitnessData,
   AmountInput,
   AssetBalance,
   AssetMetadata,
@@ -15,6 +20,11 @@ import type {
   IBeginEndFlows,
   InvoiceRequest,
   IssueAssetIfaRequestModel,
+  AssetIfa,
+  AssetBfa,
+  AssetNIA,
+  AssetUDA,
+  IssueAssetNiaRequestModel,
   OnchainSendBatchRequestModel,
   OnchainSendBeginResult,
   RefreshOptions,
@@ -140,3 +150,79 @@ export const strictReuse: AddressReuseOptions = {
 export const mismatchCode: SharedEngineErrorCode = 'WALLET_SETTING_MISMATCH';
 export const settingOf = (e: WalletSettingMismatchError): string =>
   `${e.setting}: ${e.expected} -> ${e.provided}`;
+
+// ── rgb-lib 0.3.0-beta.9: IFA/BFA ticker is optional ─────────────────────────
+
+export const ifaNoTicker: IssueAssetIfaRequestModel = {
+  name: 'T',
+  precision: 0,
+  amounts: [1],
+  inflationAmounts: [],
+  rejectListUrl: null,
+};
+export const ifaNullTicker: IssueAssetIfaRequestModel = {
+  ...ifaNoTicker,
+  ticker: null,
+};
+export const ifaTicker: AssetIfa['ticker'] = null;
+export const bfaTicker: AssetBfa['ticker'] = null;
+// @ts-expect-error a listed IFA ticker is string | null, never undefined
+export const ifaUndefinedTicker: AssetIfa['ticker'] = undefined;
+// @ts-expect-error NIA keeps a required string ticker
+export const niaTicker: AssetNIA['ticker'] = null;
+// @ts-expect-error a listed BFA ticker is string | null, never undefined
+export const bfaUndefinedTicker: AssetBfa['ticker'] = undefined;
+// @ts-expect-error UDA keeps a required string ticker
+export const udaTicker: AssetUDA['ticker'] = null;
+// @ts-expect-error NIA issue still requires a ticker
+export const niaNoTicker: IssueAssetNiaRequestModel = {
+  name: 'N',
+  amounts: [1],
+  precision: 0,
+};
+// AssetMetadata.ticker is null without a ticker, as in rgb-lib; never absent
+export const metadataNullTicker: AssetMetadata['ticker'] = null;
+// @ts-expect-error AssetMetadata.ticker is not optional
+export const metadataTicker: AssetMetadata['ticker'] = undefined;
+
+// rgb-lib shapes: BFA in the schema enum, rgb-lib's assignment variants,
+// Media with its digest, the receive's public key, u64 blinding.
+export const bfaSchema: `${AssetSchema}` = 'Bfa';
+export const linkRight: AssignmentType = 'LinkRight';
+export const mintRight: AssignmentType = 'MintRight';
+// @ts-expect-error rgb-lib has no ReplaceRight
+export const replaceRight: AssignmentType = 'ReplaceRight';
+export const media: Media = { filePath: '/m', digest: 'd', mime: 'image/png' };
+// @ts-expect-error Media.digest is required
+export const mediaNoDigest: Media = { filePath: '/m', mime: 'image/png' };
+export const blindData: InvoiceReceiveData = {
+  invoice: 'rgb:i',
+  recipientId: 'r',
+  expirationTimestamp: 1,
+  batchTransferIdx: 1,
+  publicKey: 'pk',
+};
+export const witnessData: InvoiceReceiveData = {
+  ...blindData,
+  address: 'tb1q',
+};
+const nullExpiry = { ...blindData, expirationTimestamp: null };
+// @ts-expect-error rgb-lib always sets an expiration
+export const noExpiry: InvoiceReceiveData = nullExpiry;
+export const bigBlinding: WitnessData = {
+  amountSat: 1000,
+  blinding: 2n ** 63n,
+};
+export const bfaCirculating: AssetBfa['knownCirculatingSupply'] = 0n;
+// @ts-expect-error AssetBfa.knownCirculatingSupply is always present
+export const bfaNoCirculating: AssetBfa['knownCirculatingSupply'] = undefined;
+
+// rgb-lib OperationResult: every operation result carries its entropy.
+export const sendEntropy: import('../../dist/index').SendResult['entropy'] = 1n;
+// @ts-expect-error entropy is a u64 bigint
+export const sendEntropyText: import('../../dist/index').SendResult['entropy'] =
+  '1';
+export const inflateIdx: import('../../dist/index').InflateResult['batchTransferIdx'] = 1;
+// An end result may lack the entropy (repeated end after a lost response).
+export const endEntropy: import('../../dist/index').OperationEndResult['entropy'] =
+  undefined;

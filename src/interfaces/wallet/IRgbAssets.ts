@@ -24,8 +24,9 @@ import type {
  */
 export interface InflateResult {
   txid: string;
-  /** web only — rn's node does not return it. */
-  batchTransferIdx?: number;
+  batchTransferIdx: number;
+  /** rgb-lib's entropy for the transfer's seal blindings (u64). */
+  entropy: bigint;
 }
 
 export interface IRgbAssets {

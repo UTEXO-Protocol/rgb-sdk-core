@@ -1,6 +1,77 @@
 # Changelog
 
-## 1.0.0-beta.13 (unreleased)
+## 1.0.0-beta.14 (unreleased)
+
+Types follow rgb-lib 0.3.0-beta.9: optional IFA and BFA tickers, `null`
+where rgb-lib has no ticker, the operation results' `entropy`, and rgb-lib's
+assignment, media and receive shapes. The engine contract stays version `2`.
+
+### Migration
+
+- **A listed IFA or BFA ticker can be `null`**, as in rgb-lib: the SDK
+  returns it as it is. Check `AssetIfa.ticker` and `AssetBfa.ticker` for
+  `null` before you call string methods on them.
+- **`AssetMetadata.ticker` is `null` when there is no ticker**, as in rgb-lib
+  (CFA, and IFA/BFA without one); it was left out. Check it for `null`, not
+  for `undefined` or with `'ticker' in metadata`.
+- **`issueAssetIfa` takes no ticker if you want none.** Omit `ticker` or pass
+  `null`. A given ticker has 1 to 16 Unicode code points
+  (`[...ticker].length`, not `ticker.length`), in any case; otherwise it
+  rejects with `INVALID_PARAMS`.
+
+### Changed (breaking)
+
+- `AssetIfa.ticker` and `AssetBfa.ticker`: `string` → `string | null`.
+- `IssueAssetIfaRequestModel.ticker`: `string` → optional `string | null`.
+- `AssetMetadata.ticker`: optional `string` → `string | null`, always present.
+- Types follow rgb-lib's shapes:
+  - `AssignmentType` (and `WalletAssignment.type`): `'ReplaceRight'`, which
+    rgb-lib does not have, is removed; `'LinkRight'` and `'MintRight'` are
+    added.
+  - `Media`: `filePath` and `mime` are always present, and `digest` is new.
+    `AssetBfa.media` is a `Media`.
+  - `InvoiceReceiveData` (from `blindReceive` and `witnessReceive`):
+    `expirationTimestamp` is a `number`, never `null`; `publicKey` is new,
+    and `address` is new for a witness receive (absent for a blind one).
+  - `AssetBfa.knownCirculatingSupply` is always present (`0n` until the
+    wallet reads it).
+- Operation results carry rgb-lib's `entropy` (u64, `bigint`):
+  `SendResult` (and `OnchainSendResponse`), `OperationResult`, `InflateResult`
+  and `BurnResult` (was an optional `string`). `InflateResult.batchTransferIdx`
+  is always present.
+- `onchainSendEnd` and `inflateEnd` return the new `OperationEndResult`:
+  `txid`, `batchTransferIdx` and an optional `entropy`, absent when an end is
+  repeated after a lost response (the result then comes from the wallet's
+  transfers, which do not keep it).
+- `WitnessData.blinding` and a batch recipient's `witnessData.blinding` take
+  an `AmountInput` (`number | bigint | string`), so a u64 blinding above 2^53
+  stays exact.
+- The engine conformance suite (`runEngineConformanceChecks`, with
+  `createEngine`) checks the tickers `listAssets()` returns: a non-empty
+  string for NIA and UDA, a non-empty string or `null` for IFA and BFA. An
+  engine that maps a `null` ticker to `undefined` or `''`, or a fake runtime
+  that lists NIA/UDA/IFA/BFA assets without a ticker, now fails it. The check
+  means something only if the fake lists an IFA and a BFA with
+  `ticker: null`.
+
+### Added
+
+- `AssetSchema.Bfa`; `WalletInvoiceData.assetSchema` is an `AssetSchema`.
+- `OperationEndResult`, the result of `onchainSendEnd` and `inflateEnd`.
+
+### Unchanged
+
+- NIA and UDA tickers.
+- No new shared error codes: an invalid ticker is `INVALID_PARAMS`.
+
+### Documentation
+
+- `IBeginEndFlows`: every begin reserves for real (none is a dry run); the
+  end of an RGB begin whose transfer was failed with `failTransfers` rejects
+  and broadcasts nothing. `inflateBegin` is listed among the RGB begins, with
+  how to find its batch transfer index.
+
+## 1.0.0-beta.13 (2026-12-17)
 
 Engine contract **version 2** (`SharedWalletContractVersion = '2'`), aligned
 with rgb-lib 0.3.0-beta.8. A v1 engine is not a v2 engine:
