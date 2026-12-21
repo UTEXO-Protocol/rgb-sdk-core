@@ -5,6 +5,11 @@
  */
 import type {
   AddressReuseOptions,
+  AssetSchema,
+  AssignmentType,
+  InvoiceReceiveData,
+  Media,
+  WitnessData,
   AmountInput,
   AssetBalance,
   AssetMetadata,
@@ -179,3 +184,35 @@ export const niaNoTicker: IssueAssetNiaRequestModel = {
 export const metadataNullTicker: AssetMetadata['ticker'] = null;
 // @ts-expect-error AssetMetadata.ticker is not optional
 export const metadataTicker: AssetMetadata['ticker'] = undefined;
+
+// rgb-lib shapes: BFA in the schema enum, rgb-lib's assignment variants,
+// Media with its digest, the receive's public key, u64 blinding.
+export const bfaSchema: `${AssetSchema}` = 'Bfa';
+export const linkRight: AssignmentType = 'LinkRight';
+export const mintRight: AssignmentType = 'MintRight';
+// @ts-expect-error rgb-lib has no ReplaceRight
+export const replaceRight: AssignmentType = 'ReplaceRight';
+export const media: Media = { filePath: '/m', digest: 'd', mime: 'image/png' };
+// @ts-expect-error Media.digest is required
+export const mediaNoDigest: Media = { filePath: '/m', mime: 'image/png' };
+export const blindData: InvoiceReceiveData = {
+  invoice: 'rgb:i',
+  recipientId: 'r',
+  expirationTimestamp: 1,
+  batchTransferIdx: 1,
+  publicKey: 'pk',
+};
+export const witnessData: InvoiceReceiveData = {
+  ...blindData,
+  address: 'tb1q',
+};
+const nullExpiry = { ...blindData, expirationTimestamp: null };
+// @ts-expect-error rgb-lib always sets an expiration
+export const noExpiry: InvoiceReceiveData = nullExpiry;
+export const bigBlinding: WitnessData = {
+  amountSat: 1000,
+  blinding: 2n ** 63n,
+};
+export const bfaCirculating: AssetBfa['knownCirculatingSupply'] = 0n;
+// @ts-expect-error AssetBfa.knownCirculatingSupply is always present
+export const bfaNoCirculating: AssetBfa['knownCirculatingSupply'] = undefined;

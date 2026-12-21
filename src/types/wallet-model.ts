@@ -71,7 +71,8 @@ export type AmountInput = number | bigint | string;
 
 export interface WitnessData {
   amountSat: number;
-  blinding?: number;
+  /** u64: pass a `bigint` or a decimal string above 2^53. */
+  blinding?: AmountInput;
 }
 
 /** amount is optional — omit to receive any amount */
@@ -107,7 +108,8 @@ export interface Recipient {
 
 export type BatchRecipient = {
   recipientId: string;
-  witnessData?: { amountSat: string; blinding?: number | null } | null;
+  /** `blinding` is u64: pass a `bigint` or a decimal string above 2^53. */
+  witnessData?: { amountSat: string; blinding?: AmountInput | null } | null;
   assignment: { Fungible: AmountInput };
   transportEndpoints: string[];
 };
@@ -266,11 +268,13 @@ export type Outpoint = {
   vout: number;
 };
 
+/** rgb-lib `Assignment` variants. */
 export type AssignmentType =
   | 'Fungible'
   | 'NonFungible'
   | 'InflationRight'
-  | 'ReplaceRight'
+  | 'LinkRight'
+  | 'MintRight'
   | 'Any';
 
 export type Assignment = {
@@ -369,8 +373,16 @@ export interface BtcBalance {
 export interface InvoiceReceiveData {
   invoice: string;
   recipientId: string;
-  expirationTimestamp: number | null;
+  /** Unix seconds; rgb-lib always sets one. */
+  expirationTimestamp: number;
   batchTransferIdx: number;
+  /** The invoice's public key (rgb-lib `ReceiveData.publicKey`). */
+  publicKey: string;
+  /**
+   * A witness receive's address, which a later witness receive can reuse;
+   * absent for a blind receive.
+   */
+  address?: string;
 }
 
 export interface InvoiceData {
@@ -400,11 +412,14 @@ export enum AssetSchema {
   /** Core already models IFA (`AssetIfa`, `IssueAssetIfaRequestModel`,
    *  `ListAssets.ifa`); the enum was the one place it was missing. */
   Ifa = 'Ifa',
+  Bfa = 'Bfa',
 }
 
+/** rgb-lib `Media`: every field is always present. */
 export interface Media {
-  filePath?: string;
-  mime?: string;
+  filePath: string;
+  digest: string;
+  mime: string;
 }
 
 export interface AssetNIA {

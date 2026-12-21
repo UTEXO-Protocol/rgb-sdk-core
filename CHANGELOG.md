@@ -23,6 +23,22 @@ contract stays version `2`.
 - `AssetIfa.ticker` and `AssetBfa.ticker`: `string` → `string | null`.
 - `IssueAssetIfaRequestModel.ticker`: `string` → optional `string | null`.
 - `AssetMetadata.ticker`: optional `string` → `string | null`, always present.
+- Types follow rgb-lib's shapes:
+  - `AssignmentType` (and `WalletAssignment.type`): `'ReplaceRight'`, which
+    rgb-lib does not have, is removed; `'LinkRight'` and `'MintRight'` are
+    added.
+  - `Media`: `filePath` and `mime` are always present, and `digest` is new.
+    `AssetBfa.media` is a `Media`.
+  - `InvoiceReceiveData` (from `blindReceive` and `witnessReceive`):
+    `expirationTimestamp` is a `number`, never `null`; `publicKey` is new,
+    and `address` is new for a witness receive (absent for a blind one).
+  - `AssetBfa.knownCirculatingSupply` is always present (`0n` until the
+    wallet reads it).
+- Added: `AssetSchema.Bfa`. `WalletInvoiceData.assetSchema` is an
+  `AssetSchema`.
+- `WitnessData.blinding` and a batch recipient's `witnessData.blinding` take
+  an `AmountInput` (`number | bigint | string`), so a u64 blinding above 2^53
+  stays exact.
 - The engine conformance suite (`runEngineConformanceChecks`, with
   `createEngine`) checks the tickers `listAssets()` returns: a non-empty
   string for NIA and UDA, a non-empty string or `null` for IFA and BFA. An

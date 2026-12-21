@@ -25,6 +25,7 @@ import type {
   InvoiceData,
   InvoiceRequest,
   ListAssets,
+  Media,
   OnchainReceiveRequestModel,
   Outpoint,
   Transfer,
@@ -93,7 +94,7 @@ export interface TransferAmount {
 }
 
 export interface WalletAssignment {
-  type: AssignmentType | 'MintRight' | 'LinkRight';
+  type: AssignmentType;
   /** Base units (u64), exact; for `Fungible` and `InflationRight`. */
   amount?: bigint;
 }
@@ -128,7 +129,7 @@ export type WalletInvoiceData = Omit<
   'assignment' | 'assetSchema'
 > & {
   assignment: WalletAssignment;
-  assetSchema?: AssetSchema | 'Bfa';
+  assetSchema?: AssetSchema;
   publicKey?: string;
   encryption?: 'Required' | 'Optional' | 'Unsupported';
   unknownQueryParams?: Readonly<Record<string, string>>;
@@ -167,12 +168,12 @@ export interface AssetBfa {
   precision: number;
   /** Supply issued at creation, in base units, when the engine reports it (current rgb-lib does not). */
   initialSupply?: bigint;
-  /** Supply known to circulate, in base units, as read from the bridge contract, when the engine reports it. */
-  knownCirculatingSupply?: bigint;
+  /** Supply known to circulate, in base units, as read from the bridge contract; 0 until the wallet reads it. */
+  knownCirculatingSupply: bigint;
   timestamp: number;
   addedAt: number;
   balance: Balance & { offchainOutbound?: bigint; offchainInbound?: bigint };
-  media?: { filePath: string; digest: string; mime: string };
+  media?: Media;
   rejectListUrl?: string;
 }
 
