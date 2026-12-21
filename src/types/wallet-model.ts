@@ -171,11 +171,15 @@ export interface SendAssetEndRequestModel {
 export interface SendResult {
   txid: string;
   batchTransferIdx: number;
+  /** rgb-lib's entropy for the transfer's seal blindings (u64). */
+  entropy: bigint;
 }
 
 export interface OperationResult {
   txid: string;
   batchTransferIdx: number;
+  /** rgb-lib's entropy for the transfer's seal blindings (u64). */
+  entropy: bigint;
 }
 
 export interface CreateUtxosBeginRequestModel {

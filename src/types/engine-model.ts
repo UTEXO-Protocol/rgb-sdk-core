@@ -241,8 +241,8 @@ export interface BurnParams {
 export interface BurnResult {
   txid: string;
   batchTransferIdx: number;
-  /** Exact native entropy when supplied by the backend. */
-  entropy?: string;
+  /** rgb-lib's entropy for the transfer's seal blindings (u64). */
+  entropy: bigint;
 }
 
 // ── Transfer refresh ─────────────────────────────────────────────────────────

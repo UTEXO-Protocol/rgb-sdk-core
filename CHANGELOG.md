@@ -34,6 +34,10 @@ contract stays version `2`.
     and `address` is new for a witness receive (absent for a blind one).
   - `AssetBfa.knownCirculatingSupply` is always present (`0n` until the
     wallet reads it).
+- Operation results carry rgb-lib's `entropy` (u64, `bigint`):
+  `SendResult` (and `OnchainSendResponse`), `OperationResult`, `InflateResult`
+  and `BurnResult` (was an optional `string`). `InflateResult.batchTransferIdx`
+  is always present.
 - Added: `AssetSchema.Bfa`. `WalletInvoiceData.assetSchema` is an
   `AssetSchema`.
 - `WitnessData.blinding` and a batch recipient's `witnessData.blinding` take

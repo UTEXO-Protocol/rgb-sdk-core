@@ -216,3 +216,10 @@ export const bigBlinding: WitnessData = {
 export const bfaCirculating: AssetBfa['knownCirculatingSupply'] = 0n;
 // @ts-expect-error AssetBfa.knownCirculatingSupply is always present
 export const bfaNoCirculating: AssetBfa['knownCirculatingSupply'] = undefined;
+
+// rgb-lib OperationResult: every operation result carries its entropy.
+export const sendEntropy: import('../../dist/index').SendResult['entropy'] = 1n;
+// @ts-expect-error entropy is a u64 bigint
+export const sendEntropyText: import('../../dist/index').SendResult['entropy'] =
+  '1';
+export const inflateIdx: import('../../dist/index').InflateResult['batchTransferIdx'] = 1;
