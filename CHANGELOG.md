@@ -2,8 +2,9 @@
 
 ## 1.0.0-beta.14 (unreleased)
 
-IFA and BFA tickers are optional, as in rgb-lib 0.3.0-beta.9. The engine
-contract stays version `2`.
+Types follow rgb-lib 0.3.0-beta.9: optional IFA and BFA tickers, `null`
+where rgb-lib has no ticker, the operation results' `entropy`, and rgb-lib's
+assignment, media and receive shapes. The engine contract stays version `2`.
 
 ### Migration
 
@@ -42,8 +43,6 @@ contract stays version `2`.
   `txid`, `batchTransferIdx` and an optional `entropy`, absent when an end is
   repeated after a lost response (the result then comes from the wallet's
   transfers, which do not keep it).
-- Added: `AssetSchema.Bfa`. `WalletInvoiceData.assetSchema` is an
-  `AssetSchema`.
 - `WitnessData.blinding` and a batch recipient's `witnessData.blinding` take
   an `AmountInput` (`number | bigint | string`), so a u64 blinding above 2^53
   stays exact.
@@ -54,6 +53,11 @@ contract stays version `2`.
   that lists NIA/UDA/IFA/BFA assets without a ticker, now fails it. The check
   means something only if the fake lists an IFA and a BFA with
   `ticker: null`.
+
+### Added
+
+- `AssetSchema.Bfa`; `WalletInvoiceData.assetSchema` is an `AssetSchema`.
+- `OperationEndResult`, the result of `onchainSendEnd` and `inflateEnd`.
 
 ### Unchanged
 
