@@ -175,7 +175,7 @@ export const niaNoTicker: IssueAssetNiaRequestModel = {
   amounts: [1],
   precision: 0,
 };
-// AssetMetadata keeps an optional ticker: absent, never null
-export const metadataTicker: AssetMetadata['ticker'] = undefined;
-// @ts-expect-error AssetMetadata.ticker is not nullable
+// AssetMetadata.ticker is null without a ticker, as in rgb-lib; never absent
 export const metadataNullTicker: AssetMetadata['ticker'] = null;
+// @ts-expect-error AssetMetadata.ticker is not optional
+export const metadataTicker: AssetMetadata['ticker'] = undefined;

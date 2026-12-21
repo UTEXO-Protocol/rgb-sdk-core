@@ -425,9 +425,8 @@ export interface AssetNIA {
 export interface AssetIfa {
   assetId: string;
   /**
-   * `null` when the asset was issued without a ticker (rgb-lib 0.3.0-beta.9).
-   * The same asset has no `ticker` in `AssetMetadata`: lists give `null`,
-   * metadata leaves the field out.
+   * `null` when the asset was issued without a ticker (rgb-lib 0.3.0-beta.9),
+   * as `AssetMetadata.ticker` for the same asset.
    */
   ticker: string | null;
   name: string;

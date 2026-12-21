@@ -158,9 +158,8 @@ export type OnchainReceiveParams = OnchainReceiveRequestModel & {
 export interface AssetBfa {
   assetId: string;
   /**
-   * `null` when the asset was issued without a ticker (rgb-lib 0.3.0-beta.9).
-   * The same asset has no `ticker` in `AssetMetadata`: lists give `null`,
-   * metadata leaves the field out.
+   * `null` when the asset was issued without a ticker (rgb-lib 0.3.0-beta.9),
+   * as `AssetMetadata.ticker` for the same asset.
    */
   ticker: string | null;
   name: string;
@@ -303,10 +302,10 @@ export interface AssetMetadata {
   name: string;
   precision: number;
   /**
-   * Absent for CFA, and for IFA/BFA issued without a ticker (where
-   * `listAssets()` gives `ticker: null` for the same asset).
+   * `null` for CFA, and for IFA/BFA issued without a ticker, as in rgb-lib.
+   * Always present.
    */
-  ticker?: string;
+  ticker: string | null;
   details?: string;
   /** **Unix seconds**. */
   timestamp: number;

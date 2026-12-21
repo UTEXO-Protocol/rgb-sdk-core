@@ -10,7 +10,9 @@ contract stays version `2`.
 - **A listed IFA or BFA ticker can be `null`**, as in rgb-lib: the SDK
   returns it as it is. Check `AssetIfa.ticker` and `AssetBfa.ticker` for
   `null` before you call string methods on them.
-  `AssetMetadata.ticker` stays optional: for the same asset it is absent.
+- **`AssetMetadata.ticker` is `null` when there is no ticker**, as in rgb-lib
+  (CFA, and IFA/BFA without one); it was left out. Check it for `null`, not
+  for `undefined` or with `'ticker' in metadata`.
 - **`issueAssetIfa` takes no ticker if you want none.** Omit `ticker` or pass
   `null`. A given ticker has 1 to 16 Unicode code points
   (`[...ticker].length`, not `ticker.length`), in any case; otherwise it
@@ -20,6 +22,7 @@ contract stays version `2`.
 
 - `AssetIfa.ticker` and `AssetBfa.ticker`: `string` → `string | null`.
 - `IssueAssetIfaRequestModel.ticker`: `string` → optional `string | null`.
+- `AssetMetadata.ticker`: optional `string` → `string | null`, always present.
 - The engine conformance suite (`runEngineConformanceChecks`, with
   `createEngine`) checks the tickers `listAssets()` returns: a non-empty
   string for NIA and UDA, a non-empty string or `null` for IFA and BFA. An
@@ -30,8 +33,7 @@ contract stays version `2`.
 
 ### Unchanged
 
-- NIA and UDA tickers, and `AssetMetadata.ticker` (absent for CFA and for
-  IFA/BFA without a ticker).
+- NIA and UDA tickers.
 - No new shared error codes: an invalid ticker is `INVALID_PARAMS`.
 
 ### Documentation
