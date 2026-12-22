@@ -117,7 +117,7 @@ runEngineConformanceChecks({
 });
 ```
 
-With `createEngine`, the suite also calls the engine: `drainTo` and `beginEnd.drainToBegin` must reject without `destroyAssets: true`; an empty `onchainSendBatch`, a batch amount that differs from the invoice's and an unknown `refresh` filter status must reject with `INVALID_PARAMS`; `refresh` must take all four rgb-lib statuses (`REFRESH_FILTER_STATUSES`) and an `assetId`; RGB amounts must come back as `bigint`, sats as `number`.
+With `createEngine`, the suite also calls the engine: `drainTo` and `beginEnd.drainToBegin` must reject without `destroyAssets: true`; an empty `onchainSendBatch` and an unknown `refresh` filter status must reject with `INVALID_PARAMS`; `refresh` must take all four rgb-lib statuses (`REFRESH_FILTER_STATUSES`) and an `assetId`; RGB amounts must come back as `bigint`, sats as `number`.
 
 `WalletMaintenanceApi.drainTo({ address, feeRate?, destroyAssets: true })` spends every UTXO of the wallet, the colored ones too, so **every RGB asset of the wallet is destroyed**. `destroyAssets` has the literal type `true`, so omitting it or passing `false` does not compile; at runtime the engine rejects anything else with `INVALID_PARAMS`. Do not add it just to make an old call compile: to move BTC only, use `sendBtc`.
 

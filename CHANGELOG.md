@@ -1,6 +1,17 @@
 # Changelog
 
-## 1.0.0-beta.14 (unreleased)
+## Unreleased
+
+### Changed
+
+- An engine may send another amount than a fungible invoice requests, as
+  rgb-lib does: the engine conformance suite (`runEngineConformanceChecks`,
+  with `createEngine`) no longer requires `onchainSendBatch` to reject such an
+  amount with `INVALID_PARAMS`. The `amount` docs of `SendAssetBeginRequestModel`,
+  `OnchainSendRequestModel` and `OnchainSendBatchRecipient` say so: omit it to
+  send the invoice's amount; the receiver may refuse another one.
+
+## 1.0.0-beta.14
 
 Types follow rgb-lib 0.3.0-beta.9: optional IFA and BFA tickers, `null`
 where rgb-lib has no ticker, the operation results' `entropy`, and rgb-lib's
