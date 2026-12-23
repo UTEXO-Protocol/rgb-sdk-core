@@ -365,23 +365,6 @@ export function runEngineConformanceChecks(
         ).toBe('INVALID_PARAMS');
       });
 
-      it('onchainSendBatch rejects an amount that differs from the invoice with INVALID_PARAMS', async () => {
-        const engine = await ready();
-        const assetId = await firstAssetId(engine, ['nia']);
-        if (assetId === undefined) return;
-        const { invoice } = (await (engine.blindReceive as AnyFn).call(engine, {
-          assetId,
-          amount: 5,
-        })) as { invoice: string };
-        expect(
-          codeOf(
-            await rejectionOf(engine, 'onchainSendBatch', {
-              recipients: [{ invoice, assetId, amount: 6 }],
-            })
-          )
-        ).toBe('INVALID_PARAMS');
-      });
-
       it('onchainSendBatch with no recipients rejects with INVALID_PARAMS', async () => {
         const engine = await ready();
         expect(

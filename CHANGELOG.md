@@ -1,6 +1,13 @@
 # Changelog
 
-## 1.0.0-beta.14 (unreleased)
+## Unreleased
+
+### Changed
+
+- Engine conformance suite: `onchainSendBatch` may send an amount that differs
+  from the invoice's; it no longer has to reject with `INVALID_PARAMS`.
+
+## 1.0.0-beta.14
 
 Types follow rgb-lib 0.3.0-beta.9: optional IFA and BFA tickers, `null`
 where rgb-lib has no ticker, the operation results' `entropy`, and rgb-lib's

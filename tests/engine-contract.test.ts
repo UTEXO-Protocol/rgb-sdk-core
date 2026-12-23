@@ -412,22 +412,7 @@ describe('runEngineConformanceChecks calls catch', () => {
         onchainSendBatch: async () => ({ txid: 't', batchTransferIdx: 0 }),
       })
     ).toEqual([
-      'bad — engine contract › calls › onchainSendBatch rejects an amount that differs from the invoice with INVALID_PARAMS',
       'bad — engine contract › calls › onchainSendBatch with no recipients rejects with INVALID_PARAMS',
-    ]);
-  });
-
-  it('a batch send that overrides the invoice amount', async () => {
-    expect(
-      await run({
-        onchainSendBatch: async (p: { recipients: unknown[] }) => {
-          if (!p.recipients.length)
-            throw engineError('INVALID_PARAMS', 'onchainSendBatch');
-          return { txid: 't', batchTransferIdx: 0 };
-        },
-      })
-    ).toEqual([
-      'bad — engine contract › calls › onchainSendBatch rejects an amount that differs from the invoice with INVALID_PARAMS',
     ]);
   });
 
