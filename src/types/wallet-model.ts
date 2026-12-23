@@ -154,11 +154,7 @@ export interface SendAssetBeginRequestModel {
   invoice: string;
   witnessData?: WitnessData;
   assetId?: string;
-  /**
-   * RGB base units; required when the invoice names no amount. With an
-   * invoice that names one, omit it to send that amount: another amount is
-   * sent as given, as rgb-lib does, and the receiver may refuse it.
-   */
+  /** RGB base units; defaults to the invoice's amount, required if it has none. */
   amount?: AmountInput;
   donation?: boolean;
   feeRate?: number;
@@ -600,11 +596,7 @@ export interface OnchainReceiveResponse {
 export interface OnchainSendRequestModel {
   invoice: string;
   assetId?: string;
-  /**
-   * RGB base units; required when the invoice names no amount. With an
-   * invoice that names one, omit it to send that amount: another amount is
-   * sent as given, as rgb-lib does, and the receiver may refuse it.
-   */
+  /** RGB base units; defaults to the invoice's amount, required if it has none. */
   amount?: AmountInput;
   witnessData?: WitnessData;
   donation?: boolean;
@@ -651,11 +643,7 @@ export interface OnchainSendBatchRecipient {
   invoice: string;
   /** Required when the invoice names no asset; must match it when it does. */
   assetId?: string;
-  /**
-   * RGB base units; required when the invoice names no amount. With an
-   * invoice that names one, omit it to send that amount: another amount is
-   * sent as given, as rgb-lib does, and the receiver may refuse it.
-   */
+  /** RGB base units; defaults to the invoice's amount, required if it has none. */
   amount?: AmountInput;
   /** Required for a witness invoice: the BTC the recipient's output gets. */
   witnessData?: WitnessData;

@@ -7,9 +7,7 @@
 - An engine may send another amount than a fungible invoice requests, as
   rgb-lib does: the engine conformance suite (`runEngineConformanceChecks`,
   with `createEngine`) no longer requires `onchainSendBatch` to reject such an
-  amount with `INVALID_PARAMS`. The `amount` docs of `SendAssetBeginRequestModel`,
-  `OnchainSendRequestModel` and `OnchainSendBatchRecipient` say so: omit it to
-  send the invoice's amount; the receiver may refuse another one.
+  amount with `INVALID_PARAMS`.
 
 ## 1.0.0-beta.14
 
